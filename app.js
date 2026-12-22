@@ -103,12 +103,27 @@ steps.forEach((b,i)=>b.onclick=()=>jump(i))
 $('#next').onclick=()=>jump(activeChapter+1)
 $('header').onclick=e=>{const open=e.target.closest('#menu')&&!$('nav').classList.contains('open');$('nav').classList.toggle('open',!!open);$('#menu').setAttribute('aria-expanded',!!open)}
 const names=['Gulab jamun','Ladoo','Cherry-topped sweets','Rainbow birthday cake','Unicorn cake','Blue car cake','Chocolate chip cookies','Tiered floral birthday cake','Fairytale castle cake','Spider-themed birthday cake','Blue car cake','Blue car cake','Rainbow cake','Unicorn cake','Rolled pastries','Chocolate chip cookies','Red velvet cupcake','Celebration cupcakes']
-function ask(item){if(item)$('#treat').value=item;$('#edit').click();$('#formBox').showModal()}
-const form=$('form')
-form.onsubmit=e=>{e.preventDefault();$('pre').textContent=Array.from(new FormData(form)).filter(([k,v])=>v).map(([k,v])=>k+': '+v).join('\n');$('#sendMail').href='mailto:freshkitchenbakes@gmail.com?subject='+encodeURIComponent('Fresh Kitchen Bakes inquiry – '+$('#treat').value)+'&body='+encodeURIComponent($('pre').textContent);form.hidden=true;$('#review').hidden=false;$('#copy').textContent='Copy inquiry';$('#copy').focus()}
+const INQUIRY_EMAIL='freshkitchenbakes@gmail.com'
+const form=$('#formBox form'),phone=$('#phoneNumber'),country=$('#countryCode')
+// International calling codes are separate from the local number; shared codes are not guessed.
+const callingCodes='CA:1 US:1 IN:91 GB:44 AU:61 NZ:64 AE:971 SG:65 MY:60 LK:94 BD:880 PK:92 NP:977 AF:93 AL:355 DZ:213 AS:1 AD:376 AO:244 AI:1 AG:1 AR:54 AM:374 AW:297 AT:43 AZ:994 BS:1 BH:973 BB:1 BY:375 BE:32 BZ:501 BJ:229 BM:1 BT:975 BO:591 BA:387 BW:267 BR:55 BN:673 BG:359 BF:226 BI:257 KH:855 CM:237 CV:238 KY:1 CF:236 TD:235 CL:56 CN:86 CO:57 KM:269 CG:242 CD:243 CK:682 CR:506 CI:225 HR:385 CU:53 CY:357 CZ:420 DK:45 DJ:253 DM:1 DO:1 EC:593 EG:20 SV:503 GQ:240 ER:291 EE:372 ET:251 FK:500 FO:298 FJ:679 FI:358 FR:33 GF:594 PF:689 GA:241 GM:220 GE:995 DE:49 GH:233 GI:350 GR:30 GL:299 GD:1 GP:590 GU:1 GT:502 GN:224 GW:245 GY:592 HT:509 HN:504 HK:852 HU:36 IS:354 ID:62 IR:98 IQ:964 IE:353 IL:972 IT:39 JM:1 JP:81 JO:962 KZ:7 KE:254 KI:686 KP:850 KR:82 KW:965 KG:996 LA:856 LV:371 LB:961 LS:266 LR:231 LY:218 LI:423 LT:370 LU:352 MO:853 MG:261 MW:265 MV:960 ML:223 MT:356 MH:692 MQ:596 MR:222 MU:230 YT:262 MX:52 FM:691 MD:373 MC:377 MN:976 ME:382 MS:1 MA:212 MZ:258 MM:95 NA:264 NR:674 NL:31 NC:687 NI:505 NE:227 NG:234 NU:683 NF:672 MK:389 MP:1 NO:47 OM:968 PW:680 PS:970 PA:507 PG:675 PY:595 PE:51 PH:63 PL:48 PT:351 PR:1 QA:974 RE:262 RO:40 RU:7 RW:250 BL:590 SH:290 KN:1 LC:1 MF:590 PM:508 VC:1 WS:685 SM:378 ST:239 SA:966 SN:221 RS:381 SC:248 SL:232 SK:421 SI:386 SB:677 SO:252 ZA:27 SS:211 ES:34 SD:249 SR:597 SZ:268 SE:46 CH:41 SY:963 TW:886 TJ:992 TZ:255 TH:66 TL:670 TG:228 TK:690 TO:676 TT:1 TN:216 TR:90 TM:993 TC:1 TV:688 UG:256 UA:380 UY:598 UZ:998 VU:678 VA:39 VE:58 VN:84 VG:1 VI:1 WF:681 YE:967 ZM:260 ZW:263 AX:358 GG:44 IM:44 JE:44 BQ:599 CW:599 SX:1 XK:383'.split(' ').map(s=>s.split(':'))
+const displayNames=new Intl.DisplayNames(['en'],{type:'region'})
+const popular=['CA','US','IN','GB','AU','NZ','AE','SG','MY','LK']
+const byCode=new Map(callingCodes)
+const sorted=callingCodes.slice().sort((a,b)=>displayNames.of(a[0]).localeCompare(displayNames.of(b[0])))
+const optGroup=(label,entries)=>{const g=document.createElement('optgroup');g.label=label;for(const [iso,code] of entries){const o=new Option('+'+code+' · '+displayNames.of(iso),iso);g.append(o)}country.append(g)}
+optGroup('Frequently selected',popular.map(iso=>[iso,byCode.get(iso)]));optGroup('All countries and regions',sorted.filter(([iso])=>!popular.includes(iso)));country.value='CA'
+function phoneHelp(){const iso=country.value,code=byCode.get(iso);$('#phoneHelp').textContent=displayNames.of(iso)+' (+'+code+') selected. You can also paste an international number.';phone.placeholder=iso==='CA'||iso==='US'?'416 555 0123':iso==='IN'?'98765 43210':'Phone number'}
+function parseInternational(){const raw=phone.value.trim();if(!/^\+/.test(raw))return;const digits=raw.replace(/\D/g,'');const matches=callingCodes.filter(([,code])=>digits.startsWith(code)).sort((a,b)=>b[1].length-a[1].length)
+ if(!matches.length)return;const code=matches[0][1];const best=matches.filter(m=>m[1]===code);if(!best.some(m=>m[0]===country.value))country.value=(best.find(m=>m[0]==='CA')||best[0])[0];phone.value=digits.slice(code.length);phoneHelp()}
+phone.addEventListener('input',()=>{phone.setCustomValidity('');if(/^\+/.test(phone.value.trim())&&phone.value.replace(/\D/g,'').length>=7)parseInternational()})
+phone.addEventListener('blur',parseInternational);country.addEventListener('change',()=>{phone.setCustomValidity('');phoneHelp()})
+phoneHelp()
+function ask(item){if(item)$('#treat').value=item;form.hidden=false;$('#review').hidden=true;$('#formBox').showModal();form.elements['First name'].focus()}
+form.onsubmit=e=>{e.preventDefault();parseInternational();const digits=phone.value.replace(/\D/g,''),code=byCode.get(country.value);if(!/^[\d\s().-]+$/.test(phone.value.trim())||digits.length<5||digits.length+code.length>15||((country.value==='CA'||country.value==='US'||country.value==='IN')&&digits.length!==10)){phone.setCustomValidity(country.value==='CA'||country.value==='US'||country.value==='IN'?'Enter a 10-digit local phone number.':'Enter a valid local phone number.');phone.reportValidity();return}
+ phone.setCustomValidity('');const data=new FormData(form);data.set('Phone number','+'+code+' '+digits+' ('+displayNames.of(country.value)+')');$('pre').textContent=Array.from(data).filter(([k,v])=>v).map(([k,v])=>k+': '+v).join('\n');$('#sendMail').href='mailto:'+INQUIRY_EMAIL+'?subject='+encodeURIComponent('Fresh Kitchen Bakes inquiry – '+$('#treat').value)+'&body='+encodeURIComponent($('pre').textContent);form.hidden=true;$('#review').hidden=false;$('#copy').textContent='Copy inquiry';$('#formBox').scrollTop=0;$('#sendMail').focus()}
 $('#edit').onclick=()=>{form.hidden=false;$('#review').hidden=true;form.elements['First name'].focus()}
 $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText($('pre').textContent);$('#copy').textContent='Copied'}catch{getSelection().selectAllChildren($('pre'));$('#copy').textContent='Select and copy above'}}
-
 ;['Custom request','Celebration cakes','Cookies','Indian sweets','Cupcakes','Mixed selection',...new Set(names.filter((n,i)=>![6,11,14].includes(i)))].forEach(n=>$('#treat').add(new Option(n,n)))
 groups.forEach(([title,ids],i)=>{
  const card=document.createElement('button')
@@ -120,54 +135,54 @@ stories.push('A tiered birthday cake with colourful floral piping.','A castle ca
 const box=$('#photo'),frame=$('#frame'),hero=$('#featured'),depth=$('#photo-depth'),plane=$('#photo-plane')
 let group=0,position=0,startX=0,startY=0,swiped=false,photoDirection=1,photoVersion=0
 function zoom(on){frame.classList.toggle('zoomed',on);$('#zoom').innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="'+(on?'M5 12h14':'M12 5v14M5 12h14')+'"/></svg>';$('#zoom').setAttribute('aria-label',on?'Zoom out':'Zoom photo')}
+const currentSlide=$('#current-slide'),frost=currentSlide.querySelector('.slide-frost')
+const photoCache=new Map()
+function preloadPhoto(id){if(!photoCache.has(id)){const image=new Image();image.src=id+'.webp';photoCache.set(id,image)}return photoCache.get(id)}
+function setPhoto(id,version,direction){
+ if(version!==photoVersion)return
+ const src=id+'.webp',old=hero.getAttribute('src')
+ plane.querySelectorAll('.outgoing-slide').forEach(x=>x.remove())
+ currentSlide.getAnimations().forEach(a=>a.cancel());depth.getAnimations().forEach(a=>a.cancel())
+ if(old===src&&!motion.matches){hero.alt=names[id];return}
+ if(old&&old!==src&&!motion.matches){
+  const outgoing=currentSlide.cloneNode(true);outgoing.removeAttribute('id');outgoing.classList.add('outgoing-slide');outgoing.querySelector('img').removeAttribute('id');outgoing.querySelector('img').alt='';outgoing.setAttribute('aria-hidden','true');plane.prepend(outgoing)
+  const easing='cubic-bezier(.25,.76,.26,1)'
+  outgoing.animate([{transform:'translateX(0)'},{transform:'translateX('+(-direction*100)+'%)'}],{duration:570,easing,fill:'forwards'}).finished.then(()=>outgoing.remove()).catch(()=>outgoing.remove())
+  currentSlide.animate([{transform:'translateX('+(direction*100)+'%)'},{transform:'translateX(0)'}],{duration:570,easing})
+  frost.animate([{transform:'translateX('+(-direction*13)+'%) scale(1.24)'},{transform:'translateX(0) scale(1.12)'}],{duration:570,easing})
+ }
+ hero.src=src;hero.alt=names[id];frost.style.backgroundImage='url("'+src+'")';depth.style.backgroundImage='url("'+src+'")'
+ if(!motion.matches){depth.animate([{opacity:.48,transform:'scale(1.13)'},{opacity:.88,transform:'scale(1.06)'}],{duration:560,easing:'ease-out'});for(const el of [$('#itemName'),$('#story')]){el.getAnimations().forEach(a=>a.cancel());el.animate([{opacity:.35,transform:'translateX('+(direction*9)+'px)'},{opacity:1,transform:'none'}],{duration:340})}}
+}
 function select(index){
  const ids=groups[group][1],prev=position
- photoDirection=index<prev?-1:1
- position=(index+ids.length)%ids.length
- const id=ids[position],version=++photoVersion
+ photoDirection=index<prev?-1:1;position=(index+ids.length)%ids.length
+ const id=ids[position],version=++photoVersion,direction=photoDirection
  zoom(false)
  $('#photoCount').textContent=(position+1)+' / '+ids.length;$('#prevPhoto').disabled=ids.length<2;$('#nextPhoto').disabled=ids.length<2
- const old=hero.getAttribute('src')
- hero.alt=names[id]
  $('#itemName').textContent=names[id];$('#story').textContent=stories[id]
  $('#info .kicker').textContent=group===1||group===3?'Design inspiration · original website':groups[group][0]
  all('#album button').forEach((b,i)=>b.setAttribute('aria-pressed',i===position))
  const album=$('#album'),selected=album.children[position]
  if(selected)album.scrollTo({left:selected.offsetLeft-album.offsetLeft-(album.clientWidth-selected.offsetWidth)/2,behavior:motion.matches?'auto':'smooth'})
- const src=id+'.webp',load=new Image()
- load.onload=()=>{
- if(version!==photoVersion)return
- frame.querySelectorAll('.outgoing-photo').forEach(x=>x.remove())
- hero.getAnimations().forEach(a=>a.cancel());depth.getAnimations().forEach(a=>a.cancel())
- if(!motion.matches&&old&&old!==src){
- const outgoing=new Image();outgoing.src=old;outgoing.alt='';outgoing.className='outgoing-photo';plane.prepend(outgoing)
- outgoing.animate([{transform:'translateX(0) scale(1)',opacity:1},{transform:'translateX('+(-photoDirection*19)+'%) scale(.91)',opacity:0}],{duration:480,easing:'cubic-bezier(.22,.72,.2,1)',fill:'forwards'}).finished.then(()=>outgoing.remove()).catch(()=>outgoing.remove())
- }
- hero.src=src;depth.style.backgroundImage='url("'+src+'")'
- if(!motion.matches){
- hero.animate([{transform:'translateX('+(photoDirection*22)+'%) scale(1.065)',opacity:old?0:.4},{transform:'translateX(0) scale(1)',opacity:1}],{duration:640,easing:'cubic-bezier(.18,.8,.2,1)'})
- depth.animate([{transform:'translateX('+(photoDirection*5)+'%) scale(1.15)',opacity:.12},{transform:'translateX(0) scale(1.08)',opacity:.29}],{duration:850,easing:'cubic-bezier(.2,.7,.22,1)'})
- for(const el of [$('#itemName'),$('#story')]){el.getAnimations().forEach(a=>a.cancel());el.animate([{opacity:.2,transform:'translateX('+(photoDirection*8)+'px)'},{opacity:1,transform:'none'}],{duration:420})}
- }
- }
- load.onerror=()=>{if(version===photoVersion)hero.src=src};load.src=src
+ const image=preloadPhoto(id);if(image.complete&&image.naturalWidth)setPhoto(id,version,direction);else image.addEventListener('load',()=>setPhoto(id,version,direction),{once:true})
  $('#choose').onclick=()=>{box.close();ask(group===1?'Cookies':group===3?'Cupcakes':names[id])}
 }
 function collection(i){
  group=i;const [title,ids]=groups[i]
  $('#album').replaceChildren();$('#switcher').replaceChildren()
- if(ids.length>1)ids.forEach((id,j)=>{const b=document.createElement('button');b.title=names[id]+' · photo '+(j+1);b.setAttribute('aria-label',b.title);b.innerHTML='<img alt="'+names[id]+'" src="'+id+'.webp">';b.onclick=()=>select(j);$('#album').append(b)})
+ ids.forEach(id=>preloadPhoto(id));ids.forEach((id,j)=>{const b=document.createElement('button');b.title=names[id]+' · photo '+(j+1);b.setAttribute('aria-label',b.title);b.innerHTML='<img alt="'+names[id]+'" src="'+id+'.webp">';b.onclick=()=>select(j);$('#album').append(b)})
  groups.forEach(([name],j)=>{const b=document.createElement('button');b.textContent=name;b.setAttribute('aria-pressed',i===j);b.onclick=()=>collection(j);$('#switcher').append(b)})
- if(!box.open)box.showModal()
+ if(!box.open){box.showModal();$('#info').scrollTop=0}
  box.scrollTop=0;select(0)
 }
 box.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();select(position+(e.key==='ArrowRight'?1:-1))}}
 frame.onclick=()=>{if(swiped){swiped=false;return}zoom(!frame.classList.contains('zoomed'))}
-frame.onpointermove=e=>{const r=frame.getBoundingClientRect();hero.style.transformOrigin=(100*(e.clientX-r.left)/r.width)+'% '+(100*(e.clientY-r.top)/r.height)+'%'}
+frame.onpointermove=e=>{if(!frame.classList.contains('zoomed'))return;const r=frame.getBoundingClientRect();hero.style.transformOrigin=(100*(e.clientX-r.left)/r.width)+'% '+(100*(e.clientY-r.top)/r.height)+'%'}
 frame.ontouchstart=e=>{swiped=false;startX=e.touches[0].clientX;startY=e.touches[0].clientY}
 frame.ontouchend=e=>{const dx=e.changedTouches[0].clientX-startX;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(e.changedTouches[0].clientY-startY)){if(groups[group][1].length>1){swiped=true;select(position-Math.sign(dx))}}}
 
-box.addEventListener('scroll',()=>{const v=motion.matches?0:Math.min(box.scrollTop,120);frame.style.setProperty('--photo-parallax',v*.12+'px');frame.style.setProperty('--depth-parallax',v*.3+'px')},{passive:true})
+
 frame.addEventListener('wheel',e=>{if(Math.abs(e.deltaX)>Math.abs(e.deltaY)&&Math.abs(e.deltaX)>20&&groups[group][1].length>1){e.preventDefault();if(!frame.dataset.wheeling){frame.dataset.wheeling='1';select(position+Math.sign(e.deltaX));setTimeout(()=>delete frame.dataset.wheeling,450)}}},{passive:false})
 $('#prevPhoto').onclick=()=>select(position-1);$('#nextPhoto').onclick=()=>select(position+1)
 const menu=$('#menu');document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('nav').classList.contains('open')){ $('nav').classList.remove('open');menu.setAttribute('aria-expanded','false');menu.focus()}})
