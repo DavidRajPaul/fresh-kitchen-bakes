@@ -1,0 +1,13 @@
+// Explicit public allowlist: never publish backend, documentation, test files or secrets.
+import {readdir,rm,mkdir,copyFile,writeFile} from 'node:fs/promises';
+const root=new URL('../',import.meta.url), dist=new URL('dist/',root);
+await rm(dist,{recursive:true,force:true});
+await mkdir(dist,{recursive:true});
+for (const item of await readdir(root,{withFileTypes:true})) {
+  if(item.isFile() && (/^[a-z0-9]+\.webp$/i.test(item.name)||/^\d+\.ttf$/.test(item.name)||
+      ['index.html','privacy.html','app.js','style.css','dmsans-license.txt','dmserifdisplay-license.txt'].includes(item.name))) {
+    await copyFile(new URL(item.name,root),new URL(item.name,dist));
+  }
+}
+await writeFile(new URL('_routes.json',dist),JSON.stringify({version:1,include:['/api/inquiry'],exclude:[]}));
+await writeFile(new URL('_headers',dist), '/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: DENY\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n');
