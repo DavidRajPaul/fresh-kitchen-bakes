@@ -103,7 +103,6 @@ steps.forEach((b,i)=>b.onclick=()=>jump(i))
 $('#next').onclick=()=>jump(activeChapter+1)
 $('header').onclick=e=>{const open=e.target.closest('#menu')&&!$('nav').classList.contains('open');$('nav').classList.toggle('open',!!open);$('#menu').setAttribute('aria-expanded',!!open)}
 const names=['Gulab jamun','Ladoo','Cherry-topped sweets','Rainbow birthday cake','Unicorn cake','Blue car cake','Chocolate chip cookies','Tiered floral birthday cake','Fairytale castle cake','Spider-themed birthday cake','Blue car cake','Blue car cake','Rainbow cake','Unicorn cake','Rolled pastries','Chocolate chip cookies','Red velvet cupcake','Celebration cupcakes']
-const INQUIRY_EMAIL='freshkitchenbakes@gmail.com'
 const form=$('#formBox form'),phone=$('#phoneNumber'),country=$('#countryCode')
 // International calling codes are separate from the local number; shared codes are not guessed.
 const callingCodes='CA:1 US:1 IN:91 GB:44 AU:61 NZ:64 AE:971 SG:65 MY:60 LK:94 BD:880 PK:92 NP:977 AF:93 AL:355 DZ:213 AS:1 AD:376 AO:244 AI:1 AG:1 AR:54 AM:374 AW:297 AT:43 AZ:994 BS:1 BH:973 BB:1 BY:375 BE:32 BZ:501 BJ:229 BM:1 BT:975 BO:591 BA:387 BW:267 BR:55 BN:673 BG:359 BF:226 BI:257 KH:855 CM:237 CV:238 KY:1 CF:236 TD:235 CL:56 CN:86 CO:57 KM:269 CG:242 CD:243 CK:682 CR:506 CI:225 HR:385 CU:53 CY:357 CZ:420 DK:45 DJ:253 DM:1 DO:1 EC:593 EG:20 SV:503 GQ:240 ER:291 EE:372 ET:251 FK:500 FO:298 FJ:679 FI:358 FR:33 GF:594 PF:689 GA:241 GM:220 GE:995 DE:49 GH:233 GI:350 GR:30 GL:299 GD:1 GP:590 GU:1 GT:502 GN:224 GW:245 GY:592 HT:509 HN:504 HK:852 HU:36 IS:354 ID:62 IR:98 IQ:964 IE:353 IL:972 IT:39 JM:1 JP:81 JO:962 KZ:7 KE:254 KI:686 KP:850 KR:82 KW:965 KG:996 LA:856 LV:371 LB:961 LS:266 LR:231 LY:218 LI:423 LT:370 LU:352 MO:853 MG:261 MW:265 MV:960 ML:223 MT:356 MH:692 MQ:596 MR:222 MU:230 YT:262 MX:52 FM:691 MD:373 MC:377 MN:976 ME:382 MS:1 MA:212 MZ:258 MM:95 NA:264 NR:674 NL:31 NC:687 NI:505 NE:227 NG:234 NU:683 NF:672 MK:389 MP:1 NO:47 OM:968 PW:680 PS:970 PA:507 PG:675 PY:595 PE:51 PH:63 PL:48 PT:351 PR:1 QA:974 RE:262 RO:40 RU:7 RW:250 BL:590 SH:290 KN:1 LC:1 MF:590 PM:508 VC:1 WS:685 SM:378 ST:239 SA:966 SN:221 RS:381 SC:248 SL:232 SK:421 SI:386 SB:677 SO:252 ZA:27 SS:211 ES:34 SD:249 SR:597 SZ:268 SE:46 CH:41 SY:963 TW:886 TJ:992 TZ:255 TH:66 TL:670 TG:228 TK:690 TO:676 TT:1 TN:216 TR:90 TM:993 TC:1 TV:688 UG:256 UA:380 UY:598 UZ:998 VU:678 VA:39 VE:58 VN:84 VG:1 VI:1 WF:681 YE:967 ZM:260 ZW:263 AX:358 GG:44 IM:44 JE:44 BQ:599 CW:599 SX:1 XK:383'.split(' ').map(s=>s.split(':'))
@@ -120,13 +119,49 @@ phone.addEventListener('input',()=>{phone.setCustomValidity('');if(/^\+/.test(ph
 phone.addEventListener('blur',parseInternational);country.addEventListener('change',()=>{phone.setCustomValidity('');phoneHelp()})
 phoneHelp()
 const inquiryStatus=$('#inquiryStatus'),inquirySuccess=$('#inquirySuccess'),sendInquiry=$('#sendInquiry'),inquiryBox=$('#formBox')
-const INQUIRY_ENDPOINT='https://formsubmit.co/ajax/'+INQUIRY_EMAIL
+const INQUIRY_ENDPOINT=new URL('api/inquiry',document.baseURI)
+let challengeToken='',widgetId=null,challengeLoading=null,lastAttempt=null
+function resetChallenge(){
+ challengeToken=''
+ if(widgetId!==null&&window.turnstile)window.turnstile.reset(widgetId)
+}
+async function prepareChallenge(){
+ if(widgetId!==null)return
+ if(challengeLoading)return challengeLoading
+ challengeLoading=(async()=>{
+  const res=await fetch(INQUIRY_ENDPOINT,{cache:'no-store',signal:AbortSignal.timeout(10000)})
+  if(!res.ok)throw Error('not configured')
+  const config=await res.json()
+  if(typeof config.siteKey!=='string'||!config.siteKey)throw Error('not configured')
+  if(!window.turnstile){
+   await new Promise((resolve,reject)=>{
+    const script=document.createElement('script')
+    script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
+    script.async=true
+    const timeout=setTimeout(()=>{script.remove();reject(Error('challenge timeout'))},15000)
+    script.onload=()=>{clearTimeout(timeout);resolve()}
+    script.onerror=()=>{clearTimeout(timeout);script.remove();reject(Error('challenge unavailable'))}
+    document.head.append(script)
+   })
+  }
+  widgetId=window.turnstile.render('#inquiryChallenge',{
+   sitekey:config.siteKey,action:'bakery_inquiry',size:'flexible','response-field':false,
+   callback:token=>{challengeToken=token},
+   'expired-callback':()=>{challengeToken=''},
+   'error-callback':()=>{challengeToken='';return true}
+  })
+ })()
+ try{await challengeLoading}finally{challengeLoading=null}
+}
+function showChallenge(){
+ prepareChallenge().catch(()=>{if(!inquirySending)reportInquiry('Online inquiry is unavailable right now. Please retry or use the original inquiry form below.')})
+}
 let inquirySending=false
 function reportInquiry(message){inquiryStatus.textContent=message;inquiryStatus.hidden=!message}
 function ask(item){
  if(!inquirySending){if(item)$('#treat').value=item;form.hidden=false;inquirySuccess.hidden=true;reportInquiry('')}
  if(!inquiryBox.open)inquiryBox.showModal()
- if(!inquirySending)form.elements['First name'].focus()
+ if(!inquirySending){form.elements['First name'].focus();showChallenge()}
 }
 form.onsubmit=async e=>{
  e.preventDefault();if(inquirySending)return
@@ -137,27 +172,35 @@ form.onsubmit=async e=>{
  phone.setCustomValidity('')
  const data=Object.fromEntries(new FormData(form))
  data['Phone number']='+'+code+' '+digits+' ('+displayNames.of(country.value)+')'
- data._subject='Fresh Kitchen Bakes inquiry – '+$('#treat').value
- data._template='table'
- data._url='https://davidrajpaul.github.io/fresh-kitchen-bakes/'
- // AJAX delivery uses FormSubmit's spam checks and a honeypot; no mail credentials are exposed.
- if(!data.email)delete data.email
+ if(!challengeToken){
+  reportInquiry('Please complete the security check before sending. If it does not load, use the original inquiry form below.')
+  showChallenge();return
+ }
+ const fingerprint=JSON.stringify(data)
+ if(!lastAttempt||lastAttempt.fingerprint!==fingerprint)lastAttempt={fingerprint,id:crypto.randomUUID()}
+ const id=lastAttempt.id
  inquirySending=true;sendInquiry.disabled=true;sendInquiry.textContent='Sending…';reportInquiry('Sending your inquiry. Please wait.')
- const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),22000)
+ const controls=[...form.querySelectorAll('input,select,textarea')].filter(el=>!el.disabled)
+ controls.forEach(el=>el.disabled=true)
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),32000)
  try{
-  const response=await fetch(INQUIRY_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(data),signal:controller.signal})
+  const response=await fetch(INQUIRY_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({...data,id,token:challengeToken}),signal:controller.signal})
   const result=await response.json()
-  if(/activat|confirm your email/i.test(String(result.message||''))){
-   reportInquiry('Email delivery is awaiting bakery setup. Please contact us using the original inquiry form below.')
-  }else if(response.ok&&(result.success===true||result.success==='true')){
-   form.reset();country.value='CA';phoneHelp();reportInquiry('');form.hidden=true;inquirySuccess.hidden=false;inquiryBox.scrollTop=0;inquirySuccess.focus()
+  if(response.ok&&result.ok===true&&result.id===id){
+   lastAttempt=null;form.reset();country.value='CA';phoneHelp();reportInquiry('');form.hidden=true;inquirySuccess.hidden=false;$('#inquiryReference').textContent='Reference: '+id;inquiryBox.scrollTop=0;inquirySuccess.focus()
+  }else if(result.code==='verification'){
+   reportInquiry('Please complete the refreshed security check and try again.')
+  }else if(result.code==='limit'||result.code==='not_configured'){
+   reportInquiry('Online inquiries are temporarily unavailable. Your details are still here. Please use the original inquiry form below or contact us.')
+  }else if(result.code==='invalid'){
+   reportInquiry('Please check your contact and order details and try again.')
   }else{
-   reportInquiry('Your inquiry could not be confirmed. Your details are still here. Please try again or use the original inquiry form below.')
+   reportInquiry('We could not confirm your inquiry. Your details have been kept. Retry without changing them to avoid a duplicate, or use the original form and mention your reference: '+id)
   }
  }catch(err){
-  reportInquiry('We could not confirm delivery. Your details have been kept. Please check your connection or use the original inquiry form below.')
+  reportInquiry('We could not confirm your inquiry. Your details have been kept. Retry without changing them to avoid a duplicate, or contact us and mention reference: '+id)
  }finally{
-  clearTimeout(timer);inquirySending=false;sendInquiry.disabled=false;sendInquiry.textContent='Send inquiry'
+  clearTimeout(timer);inquirySending=false;sendInquiry.disabled=false;sendInquiry.textContent='Send inquiry';controls.forEach(el=>el.disabled=false);resetChallenge()
  }
 }
 $('#doneInquiry').onclick=()=>inquiryBox.close()
