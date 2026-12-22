@@ -310,3 +310,13 @@ img.ingredient-bowl,img[src="bowl.webp"]{clip-path:polygon(12% 0,88% 0,100% 14%,
  #album,#album:empty{height:49px}
  #album button img{height:42px}
 }
+
+/* Direct inquiry delivery and status feedback */
+.inquiry-trap{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
+#formBox .inquiry-privacy{font-size:.8rem;line-height:1.5;color:#795341;margin-top:12px}
+.inquiry-privacy a{text-decoration:underline;text-underline-offset:2px}
+#inquiryStatus{color:#7d411c;background:#f8e5ce;border:1px solid #c7a180;border-radius:10px;padding:10px 12px;line-height:1.4;margin-top:12px}
+#sendInquiry:disabled{opacity:.75;cursor:wait;transform:none}
+#inquirySuccess{padding:20px 0 12px;outline:none}
+.inquiry-check{display:grid;place-items:center;background:#e2efda;color:#335326;width:54px;height:54px;border-radius:50%}
+.inquiry-check svg{width:30px;height:30px}

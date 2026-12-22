@@ -119,11 +119,48 @@ function parseInternational(){const raw=phone.value.trim();if(!/^\+/.test(raw))r
 phone.addEventListener('input',()=>{phone.setCustomValidity('');if(/^\+/.test(phone.value.trim())&&phone.value.replace(/\D/g,'').length>=7)parseInternational()})
 phone.addEventListener('blur',parseInternational);country.addEventListener('change',()=>{phone.setCustomValidity('');phoneHelp()})
 phoneHelp()
-function ask(item){if(item)$('#treat').value=item;form.hidden=false;$('#review').hidden=true;$('#formBox').showModal();form.elements['First name'].focus()}
-form.onsubmit=e=>{e.preventDefault();parseInternational();const digits=phone.value.replace(/\D/g,''),code=byCode.get(country.value);if(!/^[\d\s().-]+$/.test(phone.value.trim())||digits.length<5||digits.length+code.length>15||((country.value==='CA'||country.value==='US'||country.value==='IN')&&digits.length!==10)){phone.setCustomValidity(country.value==='CA'||country.value==='US'||country.value==='IN'?'Enter a 10-digit local phone number.':'Enter a valid local phone number.');phone.reportValidity();return}
- phone.setCustomValidity('');const data=new FormData(form);data.set('Phone number','+'+code+' '+digits+' ('+displayNames.of(country.value)+')');$('pre').textContent=Array.from(data).filter(([k,v])=>v).map(([k,v])=>k+': '+v).join('\n');$('#sendMail').href='mailto:'+INQUIRY_EMAIL+'?subject='+encodeURIComponent('Fresh Kitchen Bakes inquiry – '+$('#treat').value)+'&body='+encodeURIComponent($('pre').textContent);form.hidden=true;$('#review').hidden=false;$('#copy').textContent='Copy inquiry';$('#formBox').scrollTop=0;$('#sendMail').focus()}
-$('#edit').onclick=()=>{form.hidden=false;$('#review').hidden=true;form.elements['First name'].focus()}
-$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText($('pre').textContent);$('#copy').textContent='Copied'}catch{getSelection().selectAllChildren($('pre'));$('#copy').textContent='Select and copy above'}}
+const inquiryStatus=$('#inquiryStatus'),inquirySuccess=$('#inquirySuccess'),sendInquiry=$('#sendInquiry'),inquiryBox=$('#formBox')
+const INQUIRY_ENDPOINT='https://formsubmit.co/ajax/'+INQUIRY_EMAIL
+let inquirySending=false
+function reportInquiry(message){inquiryStatus.textContent=message;inquiryStatus.hidden=!message}
+function ask(item){
+ if(!inquirySending){if(item)$('#treat').value=item;form.hidden=false;inquirySuccess.hidden=true;reportInquiry('')}
+ if(!inquiryBox.open)inquiryBox.showModal()
+ if(!inquirySending)form.elements['First name'].focus()
+}
+form.onsubmit=async e=>{
+ e.preventDefault();if(inquirySending)return
+ parseInternational();const digits=phone.value.replace(/\D/g,''),code=byCode.get(country.value)
+ if(!/^[\d\s().-]+$/.test(phone.value.trim())||digits.length<5||digits.length+code.length>15||((country.value==='CA'||country.value==='US'||country.value==='IN')&&digits.length!==10)){
+  phone.setCustomValidity(country.value==='CA'||country.value==='US'||country.value==='IN'?'Enter a 10-digit local phone number.':'Enter a valid local phone number.');phone.reportValidity();return
+ }
+ phone.setCustomValidity('')
+ const data=Object.fromEntries(new FormData(form))
+ data['Phone number']='+'+code+' '+digits+' ('+displayNames.of(country.value)+')'
+ data._subject='Fresh Kitchen Bakes inquiry – '+$('#treat').value
+ data._template='table'
+ data._url='https://davidrajpaul.github.io/fresh-kitchen-bakes/'
+ // AJAX delivery uses FormSubmit's spam checks and a honeypot; no mail credentials are exposed.
+ if(!data.email)delete data.email
+ inquirySending=true;sendInquiry.disabled=true;sendInquiry.textContent='Sending…';reportInquiry('Sending your inquiry. Please wait.')
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),22000)
+ try{
+  const response=await fetch(INQUIRY_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(data),signal:controller.signal})
+  const result=await response.json()
+  if(/activat|confirm your email/i.test(String(result.message||''))){
+   reportInquiry('Email delivery is awaiting bakery setup. Please contact us using the original inquiry form below.')
+  }else if(response.ok&&(result.success===true||result.success==='true')){
+   form.reset();country.value='CA';phoneHelp();reportInquiry('');form.hidden=true;inquirySuccess.hidden=false;inquiryBox.scrollTop=0;inquirySuccess.focus()
+  }else{
+   reportInquiry('Your inquiry could not be confirmed. Your details are still here. Please try again or use the original inquiry form below.')
+  }
+ }catch(err){
+  reportInquiry('We could not confirm delivery. Your details have been kept. Please check your connection or use the original inquiry form below.')
+ }finally{
+  clearTimeout(timer);inquirySending=false;sendInquiry.disabled=false;sendInquiry.textContent='Send inquiry'
+ }
+}
+$('#doneInquiry').onclick=()=>inquiryBox.close()
 ;['Custom request','Celebration cakes','Cookies','Indian sweets','Cupcakes','Mixed selection',...new Set(names.filter((n,i)=>![6,11,14].includes(i)))].forEach(n=>$('#treat').add(new Option(n,n)))
 groups.forEach(([title,ids],i)=>{
  const card=document.createElement('button')
