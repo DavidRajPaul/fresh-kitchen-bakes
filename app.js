@@ -241,7 +241,23 @@ form.onsubmit=async e=>{
  }
 }
 $('#doneInquiry').onclick=()=>inquiryBox.close()
-;[...new Set(['Custom request',...groups.map(([title])=>title),'Mixed selection',...groups.flatMap(([,ids])=>ids.map(id=>names[id]))])].forEach(n=>$('#treat').add(new Option(n,n)))
+// Native option groups keep category enquiries separate from specific products.
+function inquiryOptions(groups,names){
+ return groups.map(([category,ids])=>({
+  category,
+  options:[{label:'General '+category.toLowerCase()+' enquiry',value:category},
+   ...[...new Set(ids.map(id=>names[id]))].map(name=>({label:name,value:name}))]
+ }))
+}
+const treat=$('#treat')
+treat.add(new Option('Not sure / custom request','Custom request'))
+treat.add(new Option('Mixed selection (multiple items)','Mixed selection'))
+for(const {category,options} of inquiryOptions(groups,names)){
+ const group=document.createElement('optgroup')
+ group.label=category
+ for(const {label,value} of options)group.append(new Option(label,value))
+ treat.append(group)
+}
 groups.forEach(([title,ids],i)=>{
  const card=document.createElement('button')
  card.innerHTML='<span><img loading="lazy" src="'+ids[0]+'.webp" alt=""></span><h3>'+title+'</h3>'+(ids.length===1?'View murukku':'View collection · '+ids.length+' photos')

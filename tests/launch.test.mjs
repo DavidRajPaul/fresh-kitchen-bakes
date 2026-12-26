@@ -19,7 +19,7 @@ test('public launch uses one form, error-only email help, and a city-level addre
  assert.match(html,/id="inquiryFallback"[^>]*hidden/);
  assert.match(html,/Hamilton, Ontario, Canada/);
  assert.match(app,/inquiryFallback\.hidden=!offerContact/);
- assert.match(app,/groups\.map\(\(\[title\]\)=>title\)/);
+ assert.match(app,/inquiryOptions\(groups,names\)/);
 });
 test('SEO assets and canonical URL are included in the production build',()=>{
  assert.match(html,/<meta name="robots" content="index, follow">/);
@@ -28,4 +28,22 @@ test('SEO assets and canonical URL are included in the production build',()=>{
  assert.match(read('robots.txt'),/Sitemap: https:\/\/fresh-kitchen-bakes\.pages\.dev\/sitemap\.xml/);
  assert.match(read('sitemap.xml'),/<loc>https:\/\/fresh-kitchen-bakes\.pages\.dev\/<\/loc>/);
  for(const p of ['robots.txt','sitemap.xml','favicon.svg','social-preview.jpg'])assert.ok(read('scripts/build.mjs').includes("'"+p+"'"));
+});
+
+test('enquiry dropdown groups product choices while preserving existing submitted values',()=>{
+ const groups=vm.runInNewContext(app.split('\n').find(line=>line.startsWith('const groups='))+';groups');
+ const names=vm.runInNewContext(app.slice(app.indexOf('const names='),app.indexOf('const form='))+';names');
+ const make=vm.runInNewContext(app.slice(app.indexOf('function inquiryOptions('),app.indexOf("const treat=$('#treat')"))+';inquiryOptions');
+ const sections=make(groups,names);
+ for(const [i,[category,ids]] of groups.entries()){
+  assert.equal(sections[i].category,category);
+  assert.equal(sections[i].options[0].value,category);
+  assert.match(sections[i].options[0].label,/General .* enquiry/);
+  const products=Array.from(sections[i].options.slice(1),x=>x.value);
+  assert.deepEqual(products,[...new Set(ids.map(id=>names[id]))]);
+ }
+ assert.equal(sections.find(x=>x.category==='Savouries').options[1].value,'Murukku');
+ assert.match(app,/createElement\('optgroup'\)/);
+ assert.match(app,/new Option\('Not sure \/ custom request','Custom request'\)/);
+ assert.match(app,/new Option\('Mixed selection \(multiple items\)','Mixed selection'\)/);
 });
