@@ -337,13 +337,12 @@ img.ingredient-bowl,img[src="bowl.webp"]{clip-path:polygon(12% 0,88% 0,100% 14%,
  filter:brightness(var(--light,1.035)) contrast(var(--contrast,1.09)) saturate(var(--colour,.96)) sepia(var(--warm,.055))
 }
 img:is([src="3.webp"],[src="7.webp"],[src="13.webp"]){--light:1.15;--contrast:1.04}
-img[src="18.webp"]{--light:.94;--contrast:1.24;--colour:.93}
-img:is([src="19.webp"],[src="22.webp"]){--light:1.08;--contrast:1.16;--warm:.02}
-img:is([src="20.webp"],[src="17.webp"],[src="1.webp"]){--light:.96;--contrast:1.05;--warm:0}
-img:is([src="21.webp"],[src="25.webp"]){--contrast:1.14;--warm:.12}
-img:is([src="23.webp"],[src="24.webp"],[src="0.webp"]){--colour:.91;--contrast:1.13}
+img[src="17.webp"]{--light:.96;--contrast:1.05;--warm:0}
 #grid img[src="21.webp"]{object-position:78% center}
 #grid img[src="19.webp"]{object-position:50% 54%}
 #grid img[src="7.webp"]{object-position:50% 38%}
 #switcher{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 #switcher button{overflow-wrap:anywhere}
+/* Finished editorial photographs already include their lighting. */
+:is(#grid,#frame .photo-slide,#album) img:is([src="0.webp"],[src="1.webp"],[src="2.webp"],[src="18.webp"],[src="19.webp"],[src="20.webp"],[src="21.webp"],[src="22.webp"],[src="23.webp"],[src="24.webp"],[src="25.webp"]){filter:none}
+:is(#grid span,.photo-slide):has(img:is([src="0.webp"],[src="1.webp"],[src="2.webp"],[src="18.webp"],[src="19.webp"],[src="20.webp"],[src="21.webp"],[src="22.webp"],[src="23.webp"],[src="24.webp"],[src="25.webp"]))::after{display:none}
