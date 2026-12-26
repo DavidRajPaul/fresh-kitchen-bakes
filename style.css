@@ -358,3 +358,6 @@ img[src="17.webp"]{--light:.96;--contrast:1.05;--warm:0}
 @media(max-width:600px){#album button img{width:42px;height:42px}}
 .about-photo img,.about-photo img:last-child{width:100%;height:auto;aspect-ratio:1;object-fit:contain;transform:none}
 #process img{width:100%;height:auto;aspect-ratio:1;object-fit:contain;align-self:center}
+
+/* Launch: error-only contact fallback */
+#inquiryFallback[hidden]{display:none!important} #inquiryFallback{font-size:.9rem;line-height:1.5}

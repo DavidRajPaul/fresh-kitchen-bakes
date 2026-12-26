@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Sitemap: https://fresh-kitchen-bakes.pages.dev/sitemap.xml

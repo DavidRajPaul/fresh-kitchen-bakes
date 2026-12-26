@@ -5,7 +5,7 @@ await rm(dist,{recursive:true,force:true});
 await mkdir(dist,{recursive:true});
 for (const item of await readdir(root,{withFileTypes:true})) {
   if(item.isFile() && (/^[a-z0-9]+\.webp$/i.test(item.name)||/^\d+\.ttf$/.test(item.name)||
-      ['index.html','privacy.html','app.js','style.css','dmsans-license.txt','dmserifdisplay-license.txt'].includes(item.name))) {
+      ['index.html','privacy.html','app.js','style.css','favicon.svg','social-preview.jpg','robots.txt','sitemap.xml','dmsans-license.txt','dmserifdisplay-license.txt'].includes(item.name))) {
     await copyFile(new URL(item.name,root),new URL(item.name,dist));
   }
 }

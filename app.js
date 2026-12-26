@@ -134,19 +134,30 @@ const names=[
 const form=$('#formBox form'),phone=$('#phoneNumber'),country=$('#countryCode')
 // International calling codes are separate from the local number; shared codes are not guessed.
 const callingCodes='CA:1 US:1 IN:91 GB:44 AU:61 NZ:64 AE:971 SG:65 MY:60 LK:94 BD:880 PK:92 NP:977 AF:93 AL:355 DZ:213 AS:1 AD:376 AO:244 AI:1 AG:1 AR:54 AM:374 AW:297 AT:43 AZ:994 BS:1 BH:973 BB:1 BY:375 BE:32 BZ:501 BJ:229 BM:1 BT:975 BO:591 BA:387 BW:267 BR:55 BN:673 BG:359 BF:226 BI:257 KH:855 CM:237 CV:238 KY:1 CF:236 TD:235 CL:56 CN:86 CO:57 KM:269 CG:242 CD:243 CK:682 CR:506 CI:225 HR:385 CU:53 CY:357 CZ:420 DK:45 DJ:253 DM:1 DO:1 EC:593 EG:20 SV:503 GQ:240 ER:291 EE:372 ET:251 FK:500 FO:298 FJ:679 FI:358 FR:33 GF:594 PF:689 GA:241 GM:220 GE:995 DE:49 GH:233 GI:350 GR:30 GL:299 GD:1 GP:590 GU:1 GT:502 GN:224 GW:245 GY:592 HT:509 HN:504 HK:852 HU:36 IS:354 ID:62 IR:98 IQ:964 IE:353 IL:972 IT:39 JM:1 JP:81 JO:962 KZ:7 KE:254 KI:686 KP:850 KR:82 KW:965 KG:996 LA:856 LV:371 LB:961 LS:266 LR:231 LY:218 LI:423 LT:370 LU:352 MO:853 MG:261 MW:265 MV:960 ML:223 MT:356 MH:692 MQ:596 MR:222 MU:230 YT:262 MX:52 FM:691 MD:373 MC:377 MN:976 ME:382 MS:1 MA:212 MZ:258 MM:95 NA:264 NR:674 NL:31 NC:687 NI:505 NE:227 NG:234 NU:683 NF:672 MK:389 MP:1 NO:47 OM:968 PW:680 PS:970 PA:507 PG:675 PY:595 PE:51 PH:63 PL:48 PT:351 PR:1 QA:974 RE:262 RO:40 RU:7 RW:250 BL:590 SH:290 KN:1 LC:1 MF:590 PM:508 VC:1 WS:685 SM:378 ST:239 SA:966 SN:221 RS:381 SC:248 SL:232 SK:421 SI:386 SB:677 SO:252 ZA:27 SS:211 ES:34 SD:249 SR:597 SZ:268 SE:46 CH:41 SY:963 TW:886 TJ:992 TZ:255 TH:66 TL:670 TG:228 TK:690 TO:676 TT:1 TN:216 TR:90 TM:993 TC:1 TV:688 UG:256 UA:380 UY:598 UZ:998 VU:678 VA:39 VE:58 VN:84 VG:1 VI:1 WF:681 YE:967 ZM:260 ZW:263 AX:358 GG:44 IM:44 JE:44 BQ:599 CW:599 SX:1 XK:383'.split(' ').map(s=>s.split(':'))
-const displayNames=new Intl.DisplayNames(['en'],{type:'region'})
-const popular=['CA','US','IN','GB','AU','NZ','AE','SG','MY','LK']
-const byCode=new Map(callingCodes)
-const sorted=callingCodes.slice().sort((a,b)=>displayNames.of(a[0]).localeCompare(displayNames.of(b[0])))
-const optGroup=(label,entries)=>{const g=document.createElement('optgroup');g.label=label;for(const [iso,code] of entries){const o=new Option('+'+code+' · '+displayNames.of(iso),iso);g.append(o)}country.append(g)}
-optGroup('Frequently selected',popular.map(iso=>[iso,byCode.get(iso)]));optGroup('All countries and regions',sorted.filter(([iso])=>!popular.includes(iso)));country.value='CA'
-function phoneHelp(){const iso=country.value,code=byCode.get(iso);$('#phoneHelp').textContent=displayNames.of(iso)+' (+'+code+') selected. You can also paste an international number.';phone.placeholder=iso==='CA'||iso==='US'?'416 555 0123':iso==='IN'?'98765 43210':'Phone number'}
-function parseInternational(){const raw=phone.value.trim();if(!/^\+/.test(raw))return;const digits=raw.replace(/\D/g,'');const matches=callingCodes.filter(([,code])=>digits.startsWith(code)).sort((a,b)=>b[1].length-a[1].length)
- if(!matches.length)return;const code=matches[0][1];const best=matches.filter(m=>m[1]===code);if(!best.some(m=>m[0]===country.value))country.value=(best.find(m=>m[0]==='CA')||best[0])[0];phone.value=digits.slice(code.length);phoneHelp()}
-phone.addEventListener('input',()=>{phone.setCustomValidity('');if(/^\+/.test(phone.value.trim())&&phone.value.replace(/\D/g,'').length>=7)parseInternational()})
-phone.addEventListener('blur',parseInternational);country.addEventListener('change',()=>{phone.setCustomValidity('');phoneHelp()})
+const dialCodes=[...new Set(callingCodes.map(([,code])=>code))].sort((a,b)=>b.length-a.length)
+function normalizePhone(raw,region){
+ const value=raw.trim(),international=value.startsWith('+')
+ if(!/^\+?[\d\s().-]+$/.test(value))return null
+ const digits=value.replace(/\D/g,'')
+ let code='1',local=digits,selected=region
+ if(international){
+  code=dialCodes.find(prefix=>digits.startsWith(prefix))
+  if(!code)return null
+  local=digits.slice(code.length)
+  if(code!=='1')selected='OTHER'
+ }else if(region==='OTHER')return null
+ if(local.length<5||digits.length+(international?0:code.length)>15||(code==='1'&&local.length!==10))return null
+ const label=selected==='CA'?'Canada':selected==='US'?'United States':'International'
+ return {region:selected,formatted:'+'+code+' '+local+' ('+label+')'}
+}
+for(const [label,iso] of [['+1 · Canada','CA'],['+1 · United States','US'],['Other / international','OTHER']])country.add(new Option(label,iso))
+country.value='CA'
+function phoneHelp(){const iso=country.value;$('#phoneHelp').textContent=iso==='OTHER'?'Enter the full international number, including + and country code.':'Enter your 10-digit phone number, or paste a complete international number.';phone.placeholder=iso==='OTHER'?'+91 98765 43210':'905 555 0123'}
+function detectInternational(){const value=normalizePhone(phone.value,country.value);if(value&&value.region!==country.value){country.value=value.region;phoneHelp()}}
+phone.addEventListener('input',()=>phone.setCustomValidity(''))
+phone.addEventListener('blur',detectInternational);country.addEventListener('change',()=>{phone.setCustomValidity('');phoneHelp()})
 phoneHelp()
-const inquiryStatus=$('#inquiryStatus'),inquirySuccess=$('#inquirySuccess'),sendInquiry=$('#sendInquiry'),inquiryBox=$('#formBox')
+const inquiryFallback=$('#inquiryFallback'),inquiryStatus=$('#inquiryStatus'),inquirySuccess=$('#inquirySuccess'),sendInquiry=$('#sendInquiry'),inquiryBox=$('#formBox')
 const INQUIRY_ENDPOINT=new URL('api/inquiry',document.baseURI)
 let challengeToken='',widgetId=null,challengeLoading=null,lastAttempt=null
 function resetChallenge(){
@@ -176,32 +187,30 @@ async function prepareChallenge(){
    sitekey:config.siteKey,action:'bakery_inquiry',size:'flexible','response-field':false,
    callback:token=>{challengeToken=token},
    'expired-callback':()=>{challengeToken=''},
-   'error-callback':()=>{challengeToken='';return true}
+   'error-callback':()=>{challengeToken='';if(!inquirySending&&inquiryBox.open&&!form.hidden)reportInquiry('The security check could not load. Please retry or email the bakery.',true);return true}
   })
  })()
  try{await challengeLoading}finally{challengeLoading=null}
 }
 function showChallenge(){
- prepareChallenge().catch(()=>{if(!inquirySending)reportInquiry('Online inquiry is unavailable right now. Please retry or use the original inquiry form below.')})
+ prepareChallenge().catch(()=>{if(!inquirySending)reportInquiry('Online inquiries are temporarily unavailable. Please retry or email the bakery.',true)})
 }
 let inquirySending=false
-function reportInquiry(message){inquiryStatus.textContent=message;inquiryStatus.hidden=!message}
+function reportInquiry(message,offerContact=false){inquiryStatus.textContent=message;inquiryStatus.hidden=!message;inquiryFallback.hidden=!offerContact}
 function ask(item){
- if(!inquirySending){if(item)$('#treat').value=item;form.hidden=false;inquirySuccess.hidden=true;reportInquiry('')}
+ if(!inquirySending){$('#treat').value=item||'Custom request';form.hidden=false;inquirySuccess.hidden=true;reportInquiry('')}
  if(!inquiryBox.open)inquiryBox.showModal()
  if(!inquirySending){form.elements['First name'].focus();showChallenge()}
 }
 form.onsubmit=async e=>{
  e.preventDefault();if(inquirySending)return
- parseInternational();const digits=phone.value.replace(/\D/g,''),code=byCode.get(country.value)
- if(!/^[\d\s().-]+$/.test(phone.value.trim())||digits.length<5||digits.length+code.length>15||((country.value==='CA'||country.value==='US'||country.value==='IN')&&digits.length!==10)){
-  phone.setCustomValidity(country.value==='CA'||country.value==='US'||country.value==='IN'?'Enter a 10-digit local phone number.':'Enter a valid local phone number.');phone.reportValidity();return
- }
- phone.setCustomValidity('')
+ const normalized=normalizePhone(phone.value,country.value)
+ if(!normalized){phone.setCustomValidity(country.value==='OTHER'?'Enter a full international phone number beginning with +.':'Enter a valid 10-digit phone number.');phone.reportValidity();return}
+ country.value=normalized.region;phoneHelp();phone.setCustomValidity('')
  const data=Object.fromEntries(new FormData(form))
- data['Phone number']='+'+code+' '+digits+' ('+displayNames.of(country.value)+')'
+ data['Phone number']=normalized.formatted
  if(!challengeToken){
-  reportInquiry('Please complete the security check before sending. If it does not load, use the original inquiry form below.')
+  reportInquiry('Please complete the security check before sending.',true)
   showChallenge();return
  }
  const fingerprint=JSON.stringify(data)
@@ -219,20 +228,20 @@ form.onsubmit=async e=>{
   }else if(result.code==='verification'){
    reportInquiry('Please complete the refreshed security check and try again.')
   }else if(result.code==='limit'||result.code==='not_configured'){
-   reportInquiry('Online inquiries are temporarily unavailable. Your details are still here. Please use the original inquiry form below or contact us.')
+   reportInquiry('Online inquiries are temporarily unavailable. Your details are still here. Please retry or email the bakery.',true)
   }else if(result.code==='invalid'){
    reportInquiry('Please check your contact and order details and try again.')
   }else{
-   reportInquiry('We could not confirm your inquiry. Your details have been kept. Retry without changing them to avoid a duplicate, or use the original form and mention your reference: '+id)
+   reportInquiry('We could not confirm your inquiry. Your details have been kept. Retry without changing them to avoid a duplicate, or email the bakery and mention your reference: '+id,true)
   }
  }catch(err){
-  reportInquiry('We could not confirm your inquiry. Your details have been kept. Retry without changing them to avoid a duplicate, or contact us and mention reference: '+id)
+  reportInquiry('We could not confirm your inquiry. Your details have been kept. Retry without changing them to avoid a duplicate, or email the bakery and mention your reference: '+id,true)
  }finally{
   clearTimeout(timer);inquirySending=false;sendInquiry.disabled=false;sendInquiry.textContent='Send inquiry';controls.forEach(el=>el.disabled=false);resetChallenge()
  }
 }
 $('#doneInquiry').onclick=()=>inquiryBox.close()
-;['Custom request','Celebration cakes','Cookies','Indian sweets','Cupcakes','Mixed selection',...new Set(names.filter((n,i)=>![6,11,14].includes(i)))].forEach(n=>$('#treat').add(new Option(n,n)))
+;[...new Set(['Custom request',...groups.map(([title])=>title),'Mixed selection',...groups.flatMap(([,ids])=>ids.map(id=>names[id]))])].forEach(n=>$('#treat').add(new Option(n,n)))
 groups.forEach(([title,ids],i)=>{
  const card=document.createElement('button')
  card.innerHTML='<span><img loading="lazy" src="'+ids[0]+'.webp" alt=""></span><h3>'+title+'</h3>'+(ids.length===1?'View murukku':'View collection · '+ids.length+' photos')
