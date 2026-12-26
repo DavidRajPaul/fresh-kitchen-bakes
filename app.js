@@ -102,7 +102,35 @@ $('#skip-journey').onclick=e=>{e.preventDefault();$('#bakes').scrollIntoView({be
 steps.forEach((b,i)=>b.onclick=()=>jump(i))
 $('#next').onclick=()=>jump(activeChapter+1)
 $('header').onclick=e=>{const open=e.target.closest('#menu')&&!$('nav').classList.contains('open');$('nav').classList.toggle('open',!!open);$('#menu').setAttribute('aria-expanded',!!open)}
-const names=['Gulab jamun','Ladoo','Cherry-topped sweets','Rainbow birthday cake','Unicorn cake','Blue car cake','Chocolate chip cookies','Tiered floral birthday cake','Fairytale castle cake','Spider-themed birthday cake','Blue car cake','Blue car cake','Rainbow cake','Unicorn cake','Rolled pastries','Chocolate chip cookies','Red velvet cupcake','Celebration cupcakes']
+const names=[
+ "Gulab jamun",
+ "Ladoo",
+ "Cherry-topped sweets",
+ "Rainbow birthday cake",
+ "Unicorn cake",
+ "Blue car cake",
+ "Chocolate chip cookies",
+ "Tiered floral birthday cake",
+ "Fairytale castle cake",
+ "Spider-themed birthday cake",
+ "Blue car cake",
+ "Blue car cake",
+ "Rainbow cake",
+ "Unicorn cake",
+ "Rolled pastries",
+ "Chocolate chip cookies",
+ "Red velvet cupcake",
+ "Celebration cupcakes",
+ "Murukku",
+ "Heart cookies",
+ "Rasamalai",
+ "Round cashew plum cake",
+ "Palkova",
+ "Crescent pastries",
+ "Badusha",
+ "Rasa Malai Cake",
+ "Rectangular cashew plum cake"
+]
 const form=$('#formBox form'),phone=$('#phoneNumber'),country=$('#countryCode')
 // International calling codes are separate from the local number; shared codes are not guessed.
 const callingCodes='CA:1 US:1 IN:91 GB:44 AU:61 NZ:64 AE:971 SG:65 MY:60 LK:94 BD:880 PK:92 NP:977 AF:93 AL:355 DZ:213 AS:1 AD:376 AO:244 AI:1 AG:1 AR:54 AM:374 AW:297 AT:43 AZ:994 BS:1 BH:973 BB:1 BY:375 BE:32 BZ:501 BJ:229 BM:1 BT:975 BO:591 BA:387 BW:267 BR:55 BN:673 BG:359 BF:226 BI:257 KH:855 CM:237 CV:238 KY:1 CF:236 TD:235 CL:56 CN:86 CO:57 KM:269 CG:242 CD:243 CK:682 CR:506 CI:225 HR:385 CU:53 CY:357 CZ:420 DK:45 DJ:253 DM:1 DO:1 EC:593 EG:20 SV:503 GQ:240 ER:291 EE:372 ET:251 FK:500 FO:298 FJ:679 FI:358 FR:33 GF:594 PF:689 GA:241 GM:220 GE:995 DE:49 GH:233 GI:350 GR:30 GL:299 GD:1 GP:590 GU:1 GT:502 GN:224 GW:245 GY:592 HT:509 HN:504 HK:852 HU:36 IS:354 ID:62 IR:98 IQ:964 IE:353 IL:972 IT:39 JM:1 JP:81 JO:962 KZ:7 KE:254 KI:686 KP:850 KR:82 KW:965 KG:996 LA:856 LV:371 LB:961 LS:266 LR:231 LY:218 LI:423 LT:370 LU:352 MO:853 MG:261 MW:265 MV:960 ML:223 MT:356 MH:692 MQ:596 MR:222 MU:230 YT:262 MX:52 FM:691 MD:373 MC:377 MN:976 ME:382 MS:1 MA:212 MZ:258 MM:95 NA:264 NR:674 NL:31 NC:687 NI:505 NE:227 NG:234 NU:683 NF:672 MK:389 MP:1 NO:47 OM:968 PW:680 PS:970 PA:507 PG:675 PY:595 PE:51 PH:63 PL:48 PT:351 PR:1 QA:974 RE:262 RO:40 RU:7 RW:250 BL:590 SH:290 KN:1 LC:1 MF:590 PM:508 VC:1 WS:685 SM:378 ST:239 SA:966 SN:221 RS:381 SC:248 SL:232 SK:421 SI:386 SB:677 SO:252 ZA:27 SS:211 ES:34 SD:249 SR:597 SZ:268 SE:46 CH:41 SY:963 TW:886 TJ:992 TZ:255 TH:66 TL:670 TG:228 TK:690 TO:676 TT:1 TN:216 TR:90 TM:993 TC:1 TV:688 UG:256 UA:380 UY:598 UZ:998 VU:678 VA:39 VE:58 VN:84 VG:1 VI:1 WF:681 YE:967 ZM:260 ZW:263 AX:358 GG:44 IM:44 JE:44 BQ:599 CW:599 SX:1 XK:383'.split(' ').map(s=>s.split(':'))
@@ -204,16 +232,41 @@ form.onsubmit=async e=>{
  }
 }
 $('#doneInquiry').onclick=()=>inquiryBox.close()
-names.push(...["Murukku","Heart cookies","Pistachio milk dessert","Round cashew plum cake","Almond-topped squares","Crescent pastries","Glazed festive sweets","Rosette cake","Rectangular cashew plum cake"])
 ;['Custom request','Celebration cakes','Cookies','Indian sweets','Cupcakes','Mixed selection',...new Set(names.filter((n,i)=>![6,11,14].includes(i)))].forEach(n=>$('#treat').add(new Option(n,n)))
 groups.forEach(([title,ids],i)=>{
  const card=document.createElement('button')
  card.innerHTML='<span><img loading="lazy" src="'+ids[0]+'.webp" alt=""></span><h3>'+title+'</h3>'+(ids.length===1?'View murukku':'View collection · '+ids.length+' photos')
  card.onclick=()=>collection(i);$('#grid').append(card)
 })
-const stories=['Deep brown, syrup-soaked and made for sharing. Tell us how many pieces you’d like.','Golden orange ladoos with a tiny garnish on each one. Choose a quantity for your gathering.','A golden, flaky sweet with a bright red cherry at the centre.','A sweep of rainbow colours framed by a piped border. Add a name or a birthday message.','A mane of hand-piped rosettes in violet, blue and yellow. Choose a colour palette for your celebration.','Blue frosting, a wide smile and chocolate sandwich cookies for wheels. Tell us the birthday number and favourite colour.','Chocolate chip cookies for inspiration. Tell us about your favourite flavours and how many you need.']
-stories.push('A tiered birthday cake with colourful floral piping.','A castle cake with blue turrets and decorative details.','A round red and orange birthday cake with spider-web piping.','A sculpted blue car with a smiling face and cookie wheels.','A sculpted blue car cake.','A rainbow design with a piped birthday message.','A unicorn cake with vibrant piped rosettes.','Rolled pastries.','Chocolate chip cookies. Ask about flavours and custom designs.','A frosted cupcake. Ask about flavours and decoration.','Cupcakes arranged on a stand. Ask about quantities and your celebration theme.')
-stories.push(...["Golden coils with a crisp bite. Ask for murukku by the batch for a savoury addition to your celebration.","Little hearts with golden edges and a bright centre, arranged for sharing.","Soft rounds in a creamy pool, finished with chopped pistachios and fine strands of saffron.","A golden round Christmas plum cake with whole cashews on top.","A tray of delicate squares finished with slivers of almond.","Hand-crimped crescents with a golden shell. Ask about the filling and available quantities.","Glossy, golden rounds with a touch of red at the centre.","Ivory swirls of frosting and deep red petals around the sides.","A golden rectangular Christmas plum cake with whole cashews on top. Ask about serving sizes."])
+const stories=[
+ "Soft, golden-brown dumplings soaked in sweet syrup for a wonderfully juicy bite.",
+ "Golden spheres of sweet, delicate crumb that melt deliciously with every bite.",
+ "Golden, flaky morsels crowned with a jewel-like cherry for a delightful sweet bite.",
+ "Tender cake beneath a vibrant rainbow of frosting, a sweet centrepiece for birthdays.",
+ "A whimsical celebration cake with swirls of colourful frosting and a magical charm.",
+ "A playful car-shaped cake with smooth blue frosting and chocolate cookie wheels.",
+ "Golden cookies studded with chocolate chips, with a comforting, chocolatey bite.",
+ "Tender cake in elegant tiers, adorned with delicate swirls of floral frosting.",
+ "A dreamy castle of tender cake and decorative frosting, crowned with blue turrets.",
+ "A striking celebration cake with vivid frosting and delicate spider-web piping.",
+ "A charming blue car cake wrapped in smooth frosting with chocolate cookie wheels.",
+ "A playful sculpted car cake with rich frosting and a cheerful finish.",
+ "A joyful birthday cake with rainbow frosting and a personalised sweet message.",
+ "An enchanting unicorn cake with colourful rosettes and a dreamlike finish.",
+ "Golden rolled pastries with a delicate, crisp bite and a tempting sweet finish.",
+ "Golden chocolate chip cookies with irresistible pockets of chocolate in every bite.",
+ "Velvety red cocoa cake crowned with a generous swirl of creamy frosting.",
+ "Delicate little cakes topped with silky frosting, perfect for a bite of indulgence.",
+ "Golden South Indian savoury spirals with a satisfying crunch and delicate seasoning.",
+ "Delicate heart-shaped cookies with golden edges and a jewel-bright, sweet centre.",
+ "Cloud-soft chenna dumplings in creamy saffron milk, finished with pistachios.",
+ "Rich festive fruit cake with a golden crust, crowned with whole cashews.",
+ "Rich, slow-simmered milk fudge with a delicate grain and slivered almonds.",
+ "Crisp, hand-crimped golden crescents with a deliciously sweet centre.",
+ "Golden syrup-glazed pastries with a delicate crust and tender, flaky layers.",
+ "Tender sponge meets creamy rasamalai flavours, finished with rose petals.",
+ "Rich Christmas fruit cake with a golden cashew-studded top, perfect for sharing."
+]
 const box=$('#photo'),frame=$('#frame'),hero=$('#featured'),depth=$('#photo-depth'),plane=$('#photo-plane')
 let group=0,position=0,startX=0,startY=0,swiped=false,photoDirection=1,photoVersion=0
 function zoom(on){frame.classList.toggle('zoomed',on);$('#zoom').innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="'+(on?'M5 12h14':'M12 5v14M5 12h14')+'"/></svg>';$('#zoom').setAttribute('aria-label',on?'Zoom out':'Zoom photo')}
