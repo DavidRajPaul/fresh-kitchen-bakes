@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)]
-const groups=[['Celebration cakes',[7,8,9,12,13,10,3]],['Cookies',[19,15]],['Indian sweets',[20,1,0,2,22,23,24]],['Cupcakes',[16,17]],['Christmas cakes',[21,25]],['Savouries',[18]]]
+const groups=[['Celebration cakes',[7,8,9,12,13,10,3]],['Cookies',[19,15]],['Indian sweets',[20,1,0,2,22,23,24]],['Cupcakes',[16,17]],['Christmas cakes',[21,26,25]],['Savouries',[18]]]
 const motion=matchMedia('(prefers-reduced-motion: reduce)'),steps=all('#steps button'),rig=$('#rig')
 const clamp=v=>Math.max(0,Math.min(1,v)),ease=v=>v*v*(3-2*v),between=(p,a,b)=>ease(clamp((p-a)/(b-a)))
 const chapters=[
@@ -204,7 +204,7 @@ form.onsubmit=async e=>{
  }
 }
 $('#doneInquiry').onclick=()=>inquiryBox.close()
-names.push(...["Murukku","Heart cookies","Pistachio milk dessert","Cashew Christmas cakes","Almond-topped squares","Crescent pastries","Glazed festive sweets","Rosette cake"])
+names.push(...["Murukku","Heart cookies","Pistachio milk dessert","Round cashew plum cake","Almond-topped squares","Crescent pastries","Glazed festive sweets","Rosette cake","Rectangular cashew plum cake"])
 ;['Custom request','Celebration cakes','Cookies','Indian sweets','Cupcakes','Mixed selection',...new Set(names.filter((n,i)=>![6,11,14].includes(i)))].forEach(n=>$('#treat').add(new Option(n,n)))
 groups.forEach(([title,ids],i)=>{
  const card=document.createElement('button')
@@ -213,7 +213,7 @@ groups.forEach(([title,ids],i)=>{
 })
 const stories=['Deep brown, syrup-soaked and made for sharing. Tell us how many pieces you’d like.','Golden orange ladoos with a tiny garnish on each one. Choose a quantity for your gathering.','A golden, flaky sweet with a bright red cherry at the centre.','A sweep of rainbow colours framed by a piped border. Add a name or a birthday message.','A mane of hand-piped rosettes in violet, blue and yellow. Choose a colour palette for your celebration.','Blue frosting, a wide smile and chocolate sandwich cookies for wheels. Tell us the birthday number and favourite colour.','Chocolate chip cookies for inspiration. Tell us about your favourite flavours and how many you need.']
 stories.push('A tiered birthday cake with colourful floral piping.','A castle cake with blue turrets and decorative details.','A round red and orange birthday cake with spider-web piping.','A sculpted blue car with a smiling face and cookie wheels.','A sculpted blue car cake.','A rainbow design with a piped birthday message.','A unicorn cake with vibrant piped rosettes.','Rolled pastries.','Chocolate chip cookies. Ask about flavours and custom designs.','A frosted cupcake. Ask about flavours and decoration.','Cupcakes arranged on a stand. Ask about quantities and your celebration theme.')
-stories.push(...["Golden coils with a crisp bite. Ask for murukku by the batch for a savoury addition to your celebration.","Little hearts with golden edges and a bright centre, arranged for sharing.","Soft rounds in a creamy pool, finished with chopped pistachios and fine strands of saffron.","A golden loaf and a round Christmas cake, both dotted with whole cashews.","A tray of delicate squares finished with slivers of almond.","Hand-crimped crescents with a golden shell. Ask about the filling and available quantities.","Glossy, golden rounds with a touch of red at the centre.","Ivory swirls of frosting and deep red petals around the sides."])
+stories.push(...["Golden coils with a crisp bite. Ask for murukku by the batch for a savoury addition to your celebration.","Little hearts with golden edges and a bright centre, arranged for sharing.","Soft rounds in a creamy pool, finished with chopped pistachios and fine strands of saffron.","A golden round Christmas plum cake with whole cashews on top.","A tray of delicate squares finished with slivers of almond.","Hand-crimped crescents with a golden shell. Ask about the filling and available quantities.","Glossy, golden rounds with a touch of red at the centre.","Ivory swirls of frosting and deep red petals around the sides.","A golden rectangular Christmas plum cake with whole cashews on top. Ask about serving sizes."])
 const box=$('#photo'),frame=$('#frame'),hero=$('#featured'),depth=$('#photo-depth'),plane=$('#photo-plane')
 let group=0,position=0,startX=0,startY=0,swiped=false,photoDirection=1,photoVersion=0
 function zoom(on){frame.classList.toggle('zoomed',on);$('#zoom').innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="'+(on?'M5 12h14':'M12 5v14M5 12h14')+'"/></svg>';$('#zoom').setAttribute('aria-label',on?'Zoom out':'Zoom photo')}
@@ -243,7 +243,7 @@ function select(index){
  zoom(false)
  $('#photoCount').textContent=(position+1)+' / '+ids.length;$('#prevPhoto').disabled=ids.length<2;$('#nextPhoto').disabled=ids.length<2
  $('#itemName').textContent=names[id];$('#story').textContent=stories[id]
- $('#info .kicker').textContent=id===15||group===3?'Design inspiration · original website':groups[group][0]
+ $('#info .kicker').textContent=id===15||group===3?'Design inspiration · styled illustration':groups[group][0]
  all('#album button').forEach((b,i)=>b.setAttribute('aria-pressed',i===position))
  const album=$('#album'),selected=album.children[position]
  if(selected)album.scrollTo({left:selected.offsetLeft-album.offsetLeft-(album.clientWidth-selected.offsetWidth)/2,behavior:motion.matches?'auto':'smooth'})

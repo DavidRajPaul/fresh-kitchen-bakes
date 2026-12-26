@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/inquiry.test.mjs
+      - run: node --test tests/*.test.mjs
       - run: node --check app.js
       - run: node scripts/build-pages.mjs
       - run: node --check dist/_worker.js

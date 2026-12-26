@@ -346,3 +346,15 @@ img[src="17.webp"]{--light:.96;--contrast:1.05;--warm:0}
 /* Finished editorial photographs already include their lighting. */
 :is(#grid,#frame .photo-slide,#album) img:is([src="0.webp"],[src="1.webp"],[src="2.webp"],[src="18.webp"],[src="19.webp"],[src="20.webp"],[src="21.webp"],[src="22.webp"],[src="23.webp"],[src="24.webp"],[src="25.webp"]){filter:none}
 :is(#grid span,.photo-slide):has(img:is([src="0.webp"],[src="1.webp"],[src="2.webp"],[src="18.webp"],[src="19.webp"],[src="20.webp"],[src="21.webp"],[src="22.webp"],[src="23.webp"],[src="24.webp"],[src="25.webp"]))::after{display:none}
+
+/* Square editorial catalogue: one composition throughout, no image cropping or extra colour grading. */
+#grid button span{aspect-ratio:1}
+#grid img{object-fit:contain;object-position:center!important}
+#grid button:hover img{transform:none}
+#album button img{width:54px;height:54px;aspect-ratio:1;object-fit:contain}
+#grid img,.photo-slide img,#album img,.about-photo img,nav img[src="7.webp"]{filter:none!important}
+#grid span::after,.photo-slide::after{display:none!important}
+.photo-note{font-size:.85rem;max-width:58ch;line-height:1.5;color:#765848;margin-top:.65rem}
+@media(max-width:600px){#album button img{width:42px;height:42px}}
+.about-photo img,.about-photo img:last-child{width:100%;height:auto;aspect-ratio:1;object-fit:contain;transform:none}
+#process img{width:100%;height:auto;aspect-ratio:1;object-fit:contain;align-self:center}
