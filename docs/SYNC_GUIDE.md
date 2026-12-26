@@ -1,19 +1,28 @@
 # Repository synchronization
 
-Production source of truth after approval: glorisprema/Fresh-Kitchen-Bakes/main. DavidRajPaul/fresh-kitchen-bakes/main is the synchronized development/backup. No automatic two-way mirroring, no force pushes, no secrets in Git.
+## Production and ownership
 
-Initial transfer (only after owner authorizes and collaborator access confirmed; sister repo must be truly empty):
-```sh
-git clone https://github.com/DavidRajPaul/fresh-kitchen-bakes.git
-cd fresh-kitchen-bakes
-git switch main
-git pull --ff-only origin main
-# Ensure only reviewed production changes are merged; review git log and tests.
-git remote add bakery https://github.com/glorisprema/Fresh-Kitchen-Bakes.git
-git ls-remote --heads bakery
-# If empty, with owner approval:
-git push bakery main:main
-```
-If not empty, fetch and inspect both histories; do not overwrite. Agree on a merge/migration and preserve her changes.
+- Primary development and Cloudflare deployment: `DavidRajPaul/fresh-kitchen-bakes/main`.
+- Synchronized bakery copy: `glorisprema/Fresh-Kitchen-Bakes/main`.
+- Keep normal changes in the primary repository. The bakery owner retains ownership of her own repository and Google/Cloudflare resources.
 
-Later work: fetch both remotes; start feature branch from bakery/main, commit, test, push feature branch to bakery and open PR for owner/David review. Once merged, fetch bakery and origin and check `git log --oneline --left-right origin/main...bakery/main`. If backup is strictly behind, `git switch main; git merge --ff-only bakery/main; git push origin main`. If diverged, stop and reconcile with David via reviewed PR; don't force push. Gemini must coordinate branches with David. Cloudflare builds only production main on merge; previews must not use production secrets. Revoke access when no longer needed. Private repo visibility change requires separate consent and verification that Cloudflare and GitHub connectors retain access.
+## Automatic synchronization
+
+The bakery repository's **Mirror verified bakery source** GitHub Actions workflow pulls the public primary main branch every 15 minutes (GitHub schedules may be delayed). It can also be started manually from the Actions tab. It uses the bakery repository's temporary built-in GitHub Actions token, not a personal access token, and waits until the exact primary revision has successfully deployed to the existing Cloudflare Pages project.
+
+Files outside repository-specific GitHub Actions workflows and the mirror checkpoint are synchronized. Histories will have different commit IDs. The destination's workflow files and `.github/fkb-upstream-sha` checkpoint are intentionally kept local. The primary deployment workflow is the only production publisher; the mirror never deploys separately.
+
+The mirror compares the entire synchronized tree to its last upstream revision, refuses to overwrite independent changes, verifies the staged result against the source and pushes only as a fast-forward. It never force-pushes, deletes a branch, or copies GitHub/Cloudflare secrets. The workflow checks the primary's public deployment history before copying updates.
+
+## Daily workflow
+
+1. Make changes on a feature branch in David's repository.
+2. Review, test and merge to primary main.
+3. GitHub Actions deploys Cloudflare; the next successful mirror run copies the deployed version into the bakery repository.
+4. Verify both Actions runs if needed. The bakery owner need not perform routine technical steps.
+
+If a mirror fails because the bakery copy contains independent changes, stop and review those changes with its owner. Merge intended changes into the primary repository, reconcile the destination with a reviewed commit, then rerun the mirror. Do not force-push or blindly reset either repository.
+
+## Before changing visibility
+
+Both repositories are currently public. A private primary cannot be fetched anonymously; configure a narrowly scoped read credential or an owner-authorized GitHub App before changing visibility, and re-test mirroring plus Cloudflare. Never use a broad personal token. GitHub may disable scheduled workflows in public repositories after 60 days of inactivity; re-enable the workflow from Actions if necessary. No visibility changes are authorized by this document.
