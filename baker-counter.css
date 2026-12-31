@@ -15,6 +15,14 @@
 .counter-shelves{position:absolute;inset:9% 7% 18%;opacity:.32;filter:blur(2px);pointer-events:none}
 .counter-shelves span{display:block;height:32%;margin:10% 0;border-bottom:7px solid #3a1c11;border-radius:6px;background:repeating-linear-gradient(90deg,transparent 0 10%,#f2c38c30 10% 19%,transparent 19% 24%,#d58b5740 24% 32%,transparent 32% 40%)}
 #bakerCharacter{position:relative;display:block;width:min(100%,500px);height:auto;max-height:76%;aspect-ratio:1;object-fit:contain;min-height:0;flex-shrink:1;z-index:1}
+/* 3D baker: her canvas fills the scene and she brings her own counter */
+#bakerStage{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .45s;z-index:1;pointer-events:none}
+#formBox[data-baker-mode='3d'] #bakerStage{opacity:1}
+#formBox[data-baker-mode='wait'] #bakerCharacter{visibility:hidden}
+#formBox[data-baker-mode='3d'] #bakerCharacter,#formBox[data-baker-mode='3d'] .counter-wood{display:none}
+#formBox[data-baker-mode='3d'] .counter-scene{justify-content:flex-end;padding-bottom:clamp(10px,2.4vh,26px)}
+#formBox[data-baker-mode='3d'] .counter-greeting{color:#6f3522}
+#formBox[data-baker-mode='3d'] .counter-greeting span{color:#6b4a37}
 .counter-greeting{position:relative;text-align:center;color:#fff2d8;min-height:82px;z-index:2;display:flex;flex-direction:column;justify-content:center;gap:3px}
 .counter-greeting strong{font:clamp(1.8rem,3.5vw,3rem)/1.02 display,Georgia,serif;font-weight:400}
 .counter-greeting span{font:1rem/1.4 dm,sans-serif;color:#f0d4b5}
@@ -38,6 +46,7 @@
 #formBox .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 #formBox #sendInquiry,#formBox #doneInquiry{background:#813e28;color:#fff5e5;border:0;min-height:48px;margin-top:18px}
 #formBox #sendInquiry{width:100%}
+#formBox #phoneHelp{letter-spacing:normal;text-align:left}
 #formBox .inquiry-privacy,#formBox #phoneHelp{color:#674936;background:#fcf2dfb0}
 #formBox #inquiryChallenge{margin-block:12px;max-width:100%;overflow-wrap:anywhere}
 #formBox #inquiryStatus{overflow-wrap:anywhere}
@@ -56,10 +65,13 @@
  .counter-paper{padding:24px 24px 30px}
  #formBox h2{font-size:2.35rem}
  #formBox input,#formBox select,#formBox textarea{font-size:1.4rem}
+ #formBox[data-baker-mode='3d'] .counter-scene{padding:0 16px 14px;justify-content:flex-end}
+ #formBox[data-baker-mode='3d'] .counter-greeting{width:43%;color:#fff2d8}
+ #formBox[data-baker-mode='3d'] .counter-greeting span{color:#f0d4b5}
  #formBox[data-keyboard] .counter-shell{grid-template:48px 86px minmax(0,1fr)/minmax(0,1fr)}
  #formBox[data-keyboard] .counter-greeting strong{font-size:1.2rem}
  #formBox[data-keyboard] .counter-greeting span{display:none}
 }
 @media(max-width:360px){#formBox .pair,#formBox .phone-row{grid-template-columns:1fr;gap:4px}.counter-brand{font-size:1.05rem}.counter-back{font-size:.78rem}.counter-paper{padding-inline:21px}}
 @media(max-height:480px) and (orientation:landscape){.counter-shell{grid-template-rows:46px minmax(0,1fr)}.counter-scene{padding-bottom:12px}.counter-greeting{min-height:40px}.counter-greeting strong{font-size:1.4rem}.counter-greeting span{display:none}}
-@media(prefers-reduced-motion:reduce){#formBox[open],#formBox[data-baker-opening] .counter-paper{animation:none!important}}
+@media(prefers-reduced-motion:reduce){#formBox[open],#formBox[data-baker-opening] .counter-paper{animation:none!important}#bakerStage{display:none}}

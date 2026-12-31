@@ -1,0 +1,8 @@
+{
+  "name": "baker-3d",
+  "private": true,
+  "type": "module",
+  "description": "Source of assets/baker/baker-3d.js. Run npm install and npm run build only when changing it; the site itself needs no install.",
+  "scripts": {"build": "esbuild src/stage.js --bundle --format=esm --minify --target=es2022 --legal-comments=none --outfile=../../assets/baker/baker-3d.js"},
+  "devDependencies": {"esbuild": "0.25.0", "three": "0.188.0"}
+}
