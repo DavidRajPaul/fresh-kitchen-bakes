@@ -196,11 +196,15 @@ function showChallenge(){
  prepareChallenge().catch(()=>{if(!inquirySending)reportInquiry('Online inquiries are temporarily unavailable. Please retry or email the bakery.',true)})
 }
 let inquirySending=false
+const bakerCounter=window.createBakerCounter?.(inquiryBox,form)
 function reportInquiry(message,offerContact=false){inquiryStatus.textContent=message;inquiryStatus.hidden=!message;inquiryFallback.hidden=!offerContact}
 function ask(item){
  if(!inquirySending){$('#treat').value=item||'Custom request';form.hidden=false;inquirySuccess.hidden=true;reportInquiry('')}
- if(!inquiryBox.open)inquiryBox.showModal()
- if(!inquirySending){form.elements['First name'].focus();showChallenge()}
+ if(!inquiryBox.open){
+  inquiryBox.showModal()
+  bakerCounter?.open(inquirySending?'sending':'welcome')
+ }
+ if(!inquirySending){bakerCounter?.refresh();showChallenge()}
 }
 form.onsubmit=async e=>{
  e.preventDefault();if(inquirySending)return
@@ -216,7 +220,7 @@ form.onsubmit=async e=>{
  const fingerprint=JSON.stringify(data)
  if(!lastAttempt||lastAttempt.fingerprint!==fingerprint)lastAttempt={fingerprint,id:crypto.randomUUID()}
  const id=lastAttempt.id
- inquirySending=true;sendInquiry.disabled=true;sendInquiry.textContent='Sending…';reportInquiry('Sending your inquiry. Please wait.')
+ inquirySending=true;sendInquiry.disabled=true;sendInquiry.textContent='Sending…';reportInquiry('Sending your inquiry. Please wait.');bakerCounter?.sending()
  const controls=[...form.querySelectorAll('input,select,textarea')].filter(el=>!el.disabled)
  controls.forEach(el=>el.disabled=true)
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),32000)
@@ -224,7 +228,7 @@ form.onsubmit=async e=>{
   const response=await fetch(INQUIRY_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({...data,id,token:challengeToken}),signal:controller.signal})
   const result=await response.json()
   if(response.ok&&result.ok===true&&result.id===id){
-   lastAttempt=null;form.reset();country.value='CA';phoneHelp();reportInquiry('');form.hidden=true;inquirySuccess.hidden=false;$('#inquiryReference').textContent='Reference: '+id;inquiryBox.scrollTop=0;inquirySuccess.focus()
+   lastAttempt=null;form.reset();country.value='CA';phoneHelp();reportInquiry('');form.hidden=true;inquirySuccess.hidden=false;$('#inquiryReference').textContent='Reference: '+id;bakerCounter?.success();inquiryBox.querySelector('.counter-scroll').scrollTop=0;inquirySuccess.focus()
   }else if(result.code==='verification'){
    reportInquiry('Please complete the refreshed security check and try again.')
   }else if(result.code==='limit'||result.code==='not_configured'){
@@ -237,7 +241,7 @@ form.onsubmit=async e=>{
  }catch(err){
   reportInquiry('We could not confirm your inquiry. Your details have been kept. Retry without changing them to avoid a duplicate, or email the bakery and mention your reference: '+id,true)
  }finally{
-  clearTimeout(timer);inquirySending=false;sendInquiry.disabled=false;sendInquiry.textContent='Send inquiry';controls.forEach(el=>el.disabled=false);resetChallenge()
+  clearTimeout(timer);inquirySending=false;sendInquiry.disabled=false;sendInquiry.textContent='Send inquiry';controls.forEach(el=>el.disabled=false);resetChallenge();if(!inquirySuccess.hidden)bakerCounter?.success();else bakerCounter?.error()
  }
 }
 $('#doneInquiry').onclick=()=>inquiryBox.close()
