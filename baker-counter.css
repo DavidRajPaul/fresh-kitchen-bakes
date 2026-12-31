@@ -18,11 +18,20 @@
 /* 3D baker: her canvas fills the scene and she brings her own counter */
 #bakerStage{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .45s;z-index:1;pointer-events:none}
 #formBox[data-baker-mode='3d'] #bakerStage{opacity:1}
-#formBox[data-baker-mode='wait'] #bakerCharacter{visibility:hidden}
-#formBox[data-baker-mode='3d'] #bakerCharacter,#formBox[data-baker-mode='3d'] .counter-wood{display:none}
-#formBox[data-baker-mode='3d'] .counter-scene{justify-content:flex-end;padding-bottom:clamp(10px,2.4vh,26px)}
-#formBox[data-baker-mode='3d'] .counter-greeting{color:#6f3522}
-#formBox[data-baker-mode='3d'] .counter-greeting span{color:#6b4a37}
+#bakerStill{display:none;position:absolute;inset:0;background:no-repeat 50% 40%/auto 100%;z-index:1;pointer-events:none}
+#formBox[data-baker-mode='wait'] #bakerStill{display:block}
+#bakerStill:after{content:'';position:absolute;inset:88% 0 0;background:#fff3d6;z-index:-1}
+#formBox:is([data-baker-mode='3d'],[data-baker-mode='wait']) :is(#bakerCharacter,.counter-wood){display:none}
+/* small baker on the notebook while a phone keyboard is open; taps go through her */
+#bakerPeek{position:absolute;top:0;right:clamp(14px,5vw,24px);width:128px;height:138px;z-index:2;pointer-events:none;transition:transform .28s cubic-bezier(.3,.8,.3,1);animation:peek-in .3s both}
+#bakerPeek:after{content:'';position:absolute;inset:auto 2px 0;height:6px;border-radius:3px;background:linear-gradient(#c08a5c,#8e5a36);box-shadow:0 2px 4px #4a2a1640}
+#bakerPeek[hidden]{display:none}
+#bakerPeek canvas{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none}
+#bakerPeek #bakerStill{background-size:auto 100%!important;background-position:30% 0}
+@keyframes peek-in{from{opacity:0}to{opacity:1}}
+#formBox:is([data-baker-mode='3d'],[data-baker-mode='wait']) .counter-scene{justify-content:flex-end;padding-bottom:clamp(10px,2.4vh,26px)}
+#formBox:is([data-baker-mode='3d'],[data-baker-mode='wait']) .counter-greeting{color:#6f3522}
+#formBox:is([data-baker-mode='3d'],[data-baker-mode='wait']) .counter-greeting span{color:#6b4a37}
 .counter-greeting{position:relative;text-align:center;color:#fff2d8;min-height:82px;z-index:2;display:flex;flex-direction:column;justify-content:center;gap:3px}
 .counter-greeting strong{font:clamp(1.8rem,3.5vw,3rem)/1.02 display,Georgia,serif;font-weight:400}
 .counter-greeting span{font:1rem/1.4 dm,sans-serif;color:#f0d4b5}
@@ -65,13 +74,17 @@
  .counter-paper{padding:24px 24px 30px}
  #formBox h2{font-size:2.35rem}
  #formBox input,#formBox select,#formBox textarea{font-size:1.4rem}
- #formBox[data-baker-mode='3d'] .counter-scene{padding:0 16px 14px;justify-content:flex-end}
- #formBox[data-baker-mode='3d'] .counter-greeting{width:43%;color:#fff2d8}
- #formBox[data-baker-mode='3d'] .counter-greeting span{color:#f0d4b5}
+ #formBox:is([data-baker-mode='3d'],[data-baker-mode='wait']) .counter-scene{padding:0 16px 14px;justify-content:flex-end}
+ #formBox:is([data-baker-mode='3d'],[data-baker-mode='wait']) .counter-greeting{width:43%;color:#fff2d8}
+ #formBox:is([data-baker-mode='3d'],[data-baker-mode='wait']) .counter-greeting span{color:#f0d4b5}
  #formBox[data-keyboard] .counter-shell{grid-template:48px 86px minmax(0,1fr)/minmax(0,1fr)}
+ #formBox[data-baker-peek] .counter-shell{grid-template:48px 0 minmax(0,1fr)/minmax(0,1fr)}
+ #formBox[data-baker-peek] .counter-scene{visibility:hidden}
+ #bakerStill{background-position:30% 0}
+ #bakerStill:after{content:none}
  #formBox[data-keyboard] .counter-greeting strong{font-size:1.2rem}
  #formBox[data-keyboard] .counter-greeting span{display:none}
 }
 @media(max-width:360px){#formBox .pair,#formBox .phone-row{grid-template-columns:1fr;gap:4px}.counter-brand{font-size:1.05rem}.counter-back{font-size:.78rem}.counter-paper{padding-inline:21px}}
 @media(max-height:480px) and (orientation:landscape){.counter-shell{grid-template-rows:46px minmax(0,1fr)}.counter-scene{padding-bottom:12px}.counter-greeting{min-height:40px}.counter-greeting strong{font-size:1.4rem}.counter-greeting span{display:none}}
-@media(prefers-reduced-motion:reduce){#formBox[open],#formBox[data-baker-opening] .counter-paper{animation:none!important}#bakerStage{display:none}}
+@media(prefers-reduced-motion:reduce){#formBox[open],#formBox[data-baker-opening] .counter-paper{animation:none!important}#bakerStage,#bakerStill{display:none!important}}

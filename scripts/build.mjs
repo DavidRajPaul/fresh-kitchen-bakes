@@ -11,6 +11,6 @@ for (const item of await readdir(root,{withFileTypes:true})) {
 }
 // 3D baker: only the runtime, the model and their licences; the source in tools/ stays private.
 await mkdir(new URL('assets/baker/',dist),{recursive:true});
-for(const name of ['baker-3d.js','baker.glb','three-license.txt'])await copyFile(new URL('assets/baker/'+name,root),new URL('assets/baker/'+name,dist));
+for(const name of ['baker-3d.js','baker.glb','still-phone.webp','still-wide.webp','three-license.txt'])await copyFile(new URL('assets/baker/'+name,root),new URL('assets/baker/'+name,dist));
 await writeFile(new URL('_routes.json',dist),JSON.stringify({version:1,include:['/api/inquiry'],exclude:[]}));
 await writeFile(new URL('_headers',dist), '/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: DENY\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n');
