@@ -123,7 +123,9 @@ window.createBakerCounter=function(dialog,form){
  function set(next){state=next;dialog.dataset.bakerState=next;start=performance.now();message.textContent=copy[next][0];subtitle.textContent=copy[next][1];display();run()}
  function cancelSequence(){sequence.forEach(clearTimeout);sequence=[];clearTimeout(reaction);clearTimeout(settle)}
  function after(fn,ms){sequence.push(setTimeout(fn,ms))}
- function refresh(){updateProgress();for(const el of fields)lengths.set(el,el.value.length);display()}
+ // the notes field grows by whole ruled lines instead of scrolling inside
+ function grow(){for(const el of fields)if(el.matches('textarea')){el.style.height='';if(el.scrollHeight>el.offsetHeight+6)el.style.height=Math.ceil((el.scrollHeight-6)/32)*32+'px'}}
+ function refresh(){grow();updateProgress();for(const el of fields)lengths.set(el,el.value.length);display()}
  function viewport(){
   if(!opened)return;const vv=window.visualViewport,zoomed=vv&&vv.scale>1.01;if(zoomed)return;const height=Math.round(vv?.height||innerHeight);
   if(innerWidth!==viewportWidth){viewportWidth=innerWidth;viewportHeight=height}// turned sideways
@@ -170,7 +172,7 @@ window.createBakerCounter=function(dialog,form){
   if(dialog.dataset.bakerMode==='wait'){greeting=true;set('welcome')}else greet(renderer.live,300)
  }
  function onEdit(e){
-  const el=e.target;if(!fields.includes(el)||!opened||sending||success)return;
+  const el=e.target;if(!fields.includes(el)||!opened||sending||success)return;grow();
   touched=true;if(greeting)finishIntro();
   const old=lengths.get(el)??0;edited=edited||el.value.length<old||e.inputType?.startsWith('delete');lengths.set(el,el.value.length);updateProgress();
   clearTimeout(reaction);clearTimeout(settle);reaction=setTimeout(()=>{if(!opened||sending||success)return;set(edited?'erase':'write');edited=false;settle=setTimeout(()=>{if(opened&&!sending&&!success)set(progress===1?'ready':'idle')},1050)},320)

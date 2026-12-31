@@ -43,3 +43,6 @@ test('a baker who is still loading is shown as her own picture, never as the dra
 test('the small baker on the notebook never catches taps',()=>{
  assert.match(read('baker-counter.css'),/#bakerPeek\{[^}]*pointer-events:none/);
 });
+test('the paper is ruled from its top edge, so rows of text stay on the lines whatever its height',()=>{
+ const css=read('baker-counter.css');assert.match(css,/repeating-linear-gradient\(180deg,transparent 0 31px,#7296a341 31px 32px\)/);assert.match(css,/--row:32px/);
+});

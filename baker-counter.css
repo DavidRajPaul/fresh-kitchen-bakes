@@ -37,30 +37,46 @@
 .counter-greeting span{font:1rem/1.4 dm,sans-serif;color:#f0d4b5}
 .counter-wood{position:absolute;inset:auto 0 0;height:28px;background:repeating-linear-gradient(0deg,#8e4e2b 0 2px,#a66d42 3px 7px,#b47b50 8px 12px);box-shadow:0 -7px 24px #20100965;z-index:1}
 .counter-scroll{min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;padding:clamp(16px,3vw,44px);background:linear-gradient(135deg,#805134,#47291a);scrollbar-gutter:stable}
-.counter-paper{position:relative;isolation:isolate;color:#432b20;max-width:760px;min-height:100%;margin:0 auto;padding:clamp(24px,3vw,48px) clamp(24px,3.6vw,52px);border:1px solid #d5bf9b;border-radius:4px 8px 7px 3px;background-color:#fcf2df;background-image:repeating-linear-gradient(0deg,transparent 0 31px,#7296a341 31px 32px),radial-gradient(ellipse at 10% 5%,#fffaf0,#f9e9cc 95%);box-shadow:4px 5px 0 #e1ca9f,7px 8px 0 #bda27f,0 20px 48px #200b0755}
+.counter-paper{position:relative;isolation:isolate;color:#432b20;max-width:760px;min-height:100%;margin:0 auto;padding:32px clamp(24px,3.6vw,52px);border:1px solid #d5bf9b;border-radius:4px 8px 7px 3px;background-color:#fcf2df;background-image:repeating-linear-gradient(180deg,transparent 0 31px,#7296a341 31px 32px),radial-gradient(ellipse at 10% 5%,#fffaf0,#f9e9cc 95%);box-shadow:4px 5px 0 #e1ca9f,7px 8px 0 #bda27f,0 20px 48px #200b0755}
 .counter-paper:before{content:'';position:absolute;left:clamp(14px,2vw,28px);top:0;bottom:0;border-left:1px solid #bf6e7255;pointer-events:none}
 #formBox[data-baker-opening] .counter-paper{animation:paper-arrive .65s .32s cubic-bezier(.2,.8,.2,1) both}
 @keyframes paper-arrive{from{opacity:.2;transform:translateY(24px) rotate(-1deg)}to{opacity:1;transform:none}}
-#formBox h2{font:clamp(2rem,4vw,3.4rem)/1.02 counter-hand,Georgia,serif;color:#783e28;margin:0 0 8px}
-#formBox h2+p{margin:0 0 14px;line-height:1.5;color:#674a36}
+/* Everything on the paper is a whole number of 32px rows, so text and field underlines land on its ruled lines.
+   Text is centred in its row by the browser; --sit lowers it to rest on the line. */
+#formBox{--row:32px;--sit:5px}
+#formBox h2{font:clamp(1.95rem,3.6vw,3.2rem)/64px counter-hand,Georgia,serif;color:#783e28;margin:0;position:relative;top:calc(27px - .36em)}
+#formBox h2+p{margin:0 0 var(--row);font-size:1rem;line-height:var(--row);color:#674a36;position:relative;top:var(--sit)}
 #formBox form[hidden],#formBox #inquirySuccess[hidden]{display:none}
-#formBox label,#formBox .phone-field legend{font:600 1rem/1.4 dm,sans-serif;color:#593e2b;margin-top:14px}
-#formBox .phone-row label{margin:0}
-#formBox input,#formBox select,#formBox textarea{background:transparent;border:0;border-bottom:1px solid #947c66;border-radius:0;color:#352d43;min-width:0;max-width:100%;font:clamp(1.35rem,2.2vw,1.7rem)/1.22 counter-hand,Georgia,serif;padding:7px 3px;min-height:44px;margin-top:0}
-#formBox select{appearance:auto;padding-right:6px}
-#formBox input[type=date]{font-family:dm,sans-serif;font-size:1rem}
+#formBox label,#formBox .phone-field legend{font:600 1rem/var(--row) dm,sans-serif;color:#593e2b;margin:0;padding:var(--sit) 0 0}
+#formBox .phone-field{margin:0}
+#formBox .phone-field legend{height:var(--row)}
+#formBox .phone-row{gap:0 12px}
+#formBox .phone-row span{display:block;height:27px;font-size:.8rem}
+#formBox .phone-row label{padding:var(--sit) 0 0}
+/* 44px to tap, but only one row of the page: the rest reaches up behind the label */
+#formBox input,#formBox select,#formBox textarea{display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;margin:-17px 0 0;padding:15px 3px 0;height:44px;min-height:0;background:transparent;border:0;border-bottom:1px solid #947c66;border-radius:0;color:#352d43;font:clamp(1.35rem,2.2vw,1.6rem)/28px counter-hand,Georgia,serif}
+#formBox .phone-row :is(input,select){margin-top:-12px}
+#formBox select{-webkit-appearance:none;appearance:none;padding-right:22px;text-overflow:ellipsis;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%23593e2b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 2l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 4px top 25px}
+#formBox input[type=date]{-webkit-appearance:none;appearance:none;font-family:dm,sans-serif;font-size:1rem}
+#formBox input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 #formBox input::placeholder{color:#806a57;opacity:.9}
-#formBox textarea{line-height:32px;padding:4px 3px;resize:vertical;background:repeating-linear-gradient(0deg,transparent 0 31px,#87969f55 31px 32px);min-height:96px}
-#formBox input:focus,#formBox select:focus,#formBox textarea:focus{outline:0;border-bottom:2px solid #aa5b37;background:#fffdf45e}
-#formBox .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-#formBox #sendInquiry,#formBox #doneInquiry{background:#813e28;color:#fff5e5;border:0;min-height:48px;margin-top:18px}
+#formBox textarea{height:96px;margin-top:calc(0px - var(--sit));padding:4px 3px 0;line-height:var(--row);resize:none;overflow:hidden}
+#formBox :is(input,select,textarea):focus{outline:0;border-bottom:2px solid #aa5b37}
+#formBox .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+#formBox #sendInquiry,#formBox #doneInquiry{background:#813e28;color:#fff5e5;border:0;height:48px;min-height:48px;padding-block:0;margin:8px 0}
 #formBox #sendInquiry{width:100%}
-#formBox #phoneHelp{letter-spacing:normal;text-align:left}
-#formBox .inquiry-privacy,#formBox #phoneHelp{color:#674936;background:#fcf2dfb0}
-#formBox #inquiryChallenge{margin-block:12px;max-width:100%;overflow-wrap:anywhere}
-#formBox #inquiryStatus{overflow-wrap:anywhere}
-#formBox #inquirySuccess{min-height:200px}
-#formBox #inquiryReference{overflow-wrap:anywhere}
+#formBox #phoneHelp{letter-spacing:normal;text-align:left;font-size:.8rem}
+#formBox .inquiry-privacy{font-size:.85rem}
+#formBox .inquiry-privacy,#formBox #phoneHelp,#formBox #inquiryFallback{color:#674936;margin:0;line-height:var(--row);position:relative;top:var(--sit)}
+#formBox .inquiry-privacy{padding-bottom:var(--row)}
+#formBox #inquiryChallenge{max-width:100%;overflow-wrap:anywhere}
+#formBox #inquiryChallenge:not(:empty){min-height:96px;margin-top:-16px;padding-top:14px}
+#formBox #inquiryStatus{margin:0;padding:0 12px;border:0;box-shadow:inset 0 0 0 1px #c7a180;font-size:.92rem;line-height:var(--row);overflow-wrap:anywhere}
+#formBox #inquirySuccess{padding:var(--row) 0 0;min-height:200px}
+#formBox .inquiry-check{margin-bottom:10px}
+#formBox #inquirySuccess h3{margin:0;font-size:1.6rem;line-height:var(--row);position:relative;top:3px}
+#formBox #inquirySuccess p{margin:0;line-height:var(--row);position:relative;top:var(--sit)}
+#formBox #inquiryReference{overflow-wrap:anywhere;padding-bottom:var(--row)}
 @media(max-width:760px),(max-aspect-ratio:1/1){
  .counter-shell{grid-template:56px minmax(115px,clamp(115px,24dvh,210px)) minmax(0,1fr)/minmax(0,1fr)}
  .counter-top{grid-column:1;padding:0 16px}
@@ -71,9 +87,9 @@
  .counter-greeting span{font-size:.82rem}
  .counter-wood{height:12px}
  .counter-scroll{padding:12px 12px 24px;scrollbar-gutter:auto}
- .counter-paper{padding:24px 24px 30px}
- #formBox h2{font-size:2.35rem}
- #formBox input,#formBox select,#formBox textarea{font-size:1.4rem}
+ .counter-paper{padding:32px 24px}
+ #formBox h2{font-size:clamp(1.8rem,9.4vw,2.6rem)}
+ #formBox :is(input:not([type=date]),select,textarea){font-size:1.4rem}
  #formBox:is([data-baker-mode='3d'],[data-baker-mode='wait']) .counter-scene{padding:0 16px 14px;justify-content:flex-end}
  #formBox:is([data-baker-mode='3d'],[data-baker-mode='wait']) .counter-greeting{width:43%;color:#fff2d8}
  #formBox:is([data-baker-mode='3d'],[data-baker-mode='wait']) .counter-greeting span{color:#f0d4b5}
@@ -85,6 +101,6 @@
  #formBox[data-keyboard] .counter-greeting strong{font-size:1.2rem}
  #formBox[data-keyboard] .counter-greeting span{display:none}
 }
-@media(max-width:360px){#formBox .pair,#formBox .phone-row{grid-template-columns:1fr;gap:4px}.counter-brand{font-size:1.05rem}.counter-back{font-size:.78rem}.counter-paper{padding-inline:21px}}
+@media(max-width:360px){#formBox .pair,#formBox .phone-row{grid-template-columns:1fr;gap:0}.counter-brand{font-size:1.05rem}.counter-back{font-size:.78rem}.counter-paper{padding-inline:21px}}
 @media(max-height:480px) and (orientation:landscape){.counter-shell{grid-template-rows:46px minmax(0,1fr)}.counter-scene{padding-bottom:12px}.counter-greeting{min-height:40px}.counter-greeting strong{font-size:1.4rem}.counter-greeting span{display:none}}
 @media(prefers-reduced-motion:reduce){#formBox[open],#formBox[data-baker-opening] .counter-paper{animation:none!important}#bakerStage,#bakerStill{display:none!important}}
