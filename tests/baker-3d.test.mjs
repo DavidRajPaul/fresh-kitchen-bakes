@@ -31,14 +31,13 @@ test('3D files wait for the homepage to finish, stay small, and tooling is never
  const controller=read('baker-counter.js'),build=read('scripts/build.mjs'),html=read('index.html');
  assert.match(controller,/await import\(RUNTIME\)/);assert.match(controller,/addEventListener\('load',\(\)=>setTimeout\(prepare/);assert.doesNotMatch(html,/baker-3d\.js|baker\.glb/);
  assert.match(controller,/saveData/);assert.match(controller,/onLost/);
- for(const name of ['baker-3d.js','baker.glb','still-phone.webp','still-wide.webp','three-license.txt'])assert.ok(build.includes("'"+name+"'"));
+ for(const name of ['baker-3d.js','baker.glb','three-license.txt'])assert.ok(build.includes("'"+name+"'"));
  assert.doesNotMatch(build,/copyFile\([^)]*tools/);
  assert.ok(statSync(new URL('../assets/baker/baker.glb',import.meta.url)).size<2e6);
 });
-test('a baker who is still loading is shown as her own picture, never as the drawn one',()=>{
- const controller=read('baker-counter.js'),open=controller.slice(controller.indexOf(' open(state,reduced){'),controller.indexOf('// the still picture is framed'));
- assert.match(open,/this\.mode\('wait'\)/);assert.match(open,/STALLED/);
- for(const n of ['phone','wide'])assert.ok(statSync(new URL('../assets/baker/still-'+n+'.webp',import.meta.url)).size<4e4);
+test('she always walks in: no still stand-in, and the walk waits for a shown frame',()=>{
+ assert.doesNotMatch(read('baker-counter.js'),/bakerStill|still-/);assert.match(read('tools/baker/src/stage.js'),/hold=2/);
+ const d=new Director();d.reset('welcome');assert.equal(d.step(0).t,0);
 });
 test('the small baker on the notebook never catches taps',()=>{
  assert.match(read('baker-counter.css'),/#bakerPeek\{[^}]*pointer-events:none/);

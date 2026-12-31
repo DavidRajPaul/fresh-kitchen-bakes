@@ -67,25 +67,21 @@ class CanvasBaker{
  }
 }
 /* Shows the 3D baker when the device can, and the drawn baker only when it cannot (reduced motion, data saver,
-   no WebGL, a failed or stalled download). She is prepared after the homepage has loaded; anyone who opens the
-   enquiry sooner sees a still picture of her, which the moving one takes over in the same pose. */
-const MODEL='assets/baker/baker.glb?v=1',RUNTIME='./assets/baker/baker-3d.js?v=2',STILL='assets/baker/still-',STALLED=20000;
+   no WebGL, a failed or stalled download). She is prepared after the homepage has loaded and always walks in;
+   anyone who opens the enquiry before she is ready waits a moment for her, never a stand-in. */
+const MODEL='assets/baker/baker.glb?v=1',RUNTIME='./assets/baker/baker-3d.js?v=3',STALLED=20000;
 const SMALL=matchMedia('(max-width:760px),(max-aspect-ratio:1/1)');
 class BakerStage{
- constructor(dialog,canvas,onReady,onDrawn){this.dialog=dialog;this.canvas=canvas;this.drawn=new CanvasBaker(canvas);this.onReady=onReady;this.onDrawn=onDrawn;this.stage=null;this.loading=false;this.failed=false;this.tries=0;this.showDrawn=true;this.last=null;this.view='scene';
-  this.still=document.createElement('div');this.still.id='bakerStill';canvas.before(this.still)}
+ constructor(dialog,canvas,onReady,onDrawn){this.dialog=dialog;this.canvas=canvas;this.drawn=new CanvasBaker(canvas);this.onReady=onReady;this.onDrawn=onDrawn;this.stage=null;this.loading=false;this.failed=false;this.tries=0;this.showDrawn=true;this.last=null;this.view='scene'}
  get live(){return !!this.stage&&!this.stage.lost}
  get saving(){const c=navigator.connection;return !!c&&(c.saveData||/2g/.test(c.effectiveType||''))}
- picture(){if(!this.still.style.backgroundImage)this.still.style.backgroundImage=`url("${new URL(STILL+(SMALL.matches?'phone':'wide')+'.webp?v=1',document.baseURI).href}")`}
- prepare(){if(this.failed||this.saving||this.live)return;const i=new Image();this.picture();i.src=this.still.style.backgroundImage.slice(5,-2);this.load()}
+ prepare(){if(this.failed||this.saving||this.live)return;this.load()}
  open(state,reduced){
   if(this.failed&&this.tries<3)this.failed=false;
   if(reduced||this.failed||navigator.connection?.saveData){this.mode('drawn');return}
   if(this.live){this.stage.restart(state);this.mode('3d');return}
-  this.picture();this.mode('wait');this.size();clearTimeout(this.patience);this.patience=setTimeout(()=>{if(!this.live&&this.dialog.open){this.failed=true;this.mode('drawn');this.onDrawn()}},STALLED);this.load();
+  this.mode('wait');clearTimeout(this.patience);this.patience=setTimeout(()=>{if(!this.live&&this.dialog.open){this.failed=true;this.mode('drawn');this.onDrawn()}},STALLED);this.load();
  }
- // the still picture is framed exactly like the 3D camera
- size(){const e=this.still,s=e.clientWidth/Math.max(1,e.clientHeight);e.style.backgroundSize='auto '+(SMALL.matches?100:Math.min(100,119.2*s))+'%'}
  async load(){
   if(this.loading||this.stage)return;this.loading=true;this.tries++;const el=document.createElement('canvas');el.id='bakerStage';el.setAttribute('aria-hidden','true');
   try{
@@ -99,7 +95,7 @@ class BakerStage{
  mode(m){this.showDrawn=m==='drawn';this.dialog.dataset.bakerMode=m;if(this.showDrawn)this.redraw()}
  redraw(){if(this.last)this.drawn.render(...this.last)}
  // 'peek' is the small baker on the notebook; `parent` is where her canvases live meanwhile
- frame(view,parent,before){this.view=view;for(const el of [this.still,this.stage?.canvas,this.canvas])if(el)parent.insertBefore(el,before);this.stage?.frame(view)}
+ frame(view,parent,before){this.view=view;for(const el of [this.stage?.canvas,this.canvas])if(el)parent.insertBefore(el,before);this.stage?.frame(view)}
  render(state,time,progress,reduced){
   this.last=[state,time,progress,reduced];
   if(this.live&&!reduced){if(this.dialog.dataset.bakerMode!=='3d')this.mode('3d');this.stage.render(state,time,progress,reduced);return}
@@ -157,10 +153,10 @@ window.createBakerCounter=function(dialog,form){
  form.addEventListener('focusin',e=>visit(e.target));form.addEventListener('focusout',leaveSoon);
  let greeting=false;
  // the 3D baker walks in at her own pace; the form is usable the whole time
- function greet(slow,ahead=0){greeting=true;set('welcome');after(()=>set('wave'),slow?1500-ahead:470);after(()=>set('notebook'),slow?3000-ahead:1120);after(finishIntro,slow?4500-ahead:1800)}
+ function greet(slow){greeting=true;set('welcome');after(()=>set('wave'),slow?1500:470);after(()=>set('notebook'),slow?3000:1120);after(finishIntro,slow?4500:1800)}
  function arrive(){
-  if(!opened||reduced.matches)return;renderer.stage.restart(sending?'sending':state==='success'||state==='error'?state:'welcome',true);
-  if(greeting||(!touched&&state==='idle')){cancelSequence();greet(true,1450)}else display();run()
+  if(!opened||reduced.matches)return;renderer.stage.restart(sending?'sending':state==='success'||state==='error'?state:'welcome');
+  if(greeting||(!touched&&state==='idle')){cancelSequence();greet(true)}else display();run()
  }
  function finishIntro(){if(!opened||sending||success)return;greeting=false;cancelSequence();dialog.removeAttribute('data-baker-opening');set(progress===1?'ready':'idle')}
  function open(initial='welcome'){
@@ -169,7 +165,7 @@ window.createBakerCounter=function(dialog,form){
   if(sending){set('sending');return}
   if(reduced.matches){set('idle');return}
   dialog.setAttribute('data-baker-opening','');
-  if(dialog.dataset.bakerMode==='wait'){greeting=true;set('welcome')}else greet(renderer.live,300)
+  if(dialog.dataset.bakerMode==='wait'){greeting=true;set('welcome')}else greet(renderer.live)
  }
  function onEdit(e){
   const el=e.target;if(!fields.includes(el)||!opened||sending||success)return;grow();

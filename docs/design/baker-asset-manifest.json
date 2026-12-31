@@ -23,16 +23,9 @@
   },
   "code": {
    "path": "assets/baker/baker-3d.js",
-   "bytes": 738457,
-   "sha256": "d7c340081b83b9ba794974e91fdb4a844108134feec0d93c5d8c9d288d57c0f4",
+   "bytes": 738435,
+   "sha256": "0546925d20059c43386d772d88d5c6eeadd3564c5cd31cd9a8231665e10e6b1a",
    "source": "tools/baker"
-  },
-  "stills": {
-   "paths": [
-    "assets/baker/still-phone.webp",
-    "assets/baker/still-wide.webp"
-   ],
-   "use": "Shown only while the model is loading, framed like the 3D camera. Re-render when the pose, camera or model changes."
   }
  },
  "face": "One constant slight closed-lip smile. Eyes, lids and blinking are drawn in code because the rig has no face bones.",

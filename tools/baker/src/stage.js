@@ -5,7 +5,7 @@ import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {Poser} from './pose.js';import {Act} from './act.js';import {restoreEyes} from './eyes.js';import {makePad,makePen,makeEraser,makeTablet,makeCounter} from './props.js';import GRIPS from './grips.json';
-import {Director} from './director.js';import {T as INTRO} from './timing.js';
+import {Director} from './director.js';
 const SMALL='(max-width:760px),(max-aspect-ratio:1/1)';
 export async function createStage(canvas,modelUrl,{onLost}={}){
  const small=matchMedia(SMALL),renderer=new WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'default'});
@@ -34,11 +34,11 @@ export async function createStage(canvas,modelUrl,{onLost}={}){
    const phone=small.matches,part=phone?.6:1,top=phone?1.01:1.03,low=phone?.478:.315,need=Math.max(top-low,(phone?.52:.60)/(s*part)),mid=(top+low)/2+(need-(top-low))*(phone?.3:-.1),d=need/2/Math.tan(cam.fov*Math.PI/360),x=phone?need*s*(1-part)/2:-.022;cam.position.set(x,mid+.10,d+.1);cam.lookAt(x,mid,.1);cam.updateProjectionMatrix()}return true}
  // drop resolution before dropping smoothness
  function pace(ms){frames++;slow=slow*.94+ms*.06;if(frames>45&&slow>30&&ratio>1){ratio=Math.max(1,ratio-.35);frames=0;slow=16}}
- let clock=0,view='scene';
+ let clock=0,view='scene',hold=0;
  const api={canvas,get lost(){return dead},director,
-  // `standing` skips the walk, to take over from the still picture shown while loading
-  restart(state,standing){director.reset(state);if(state==='welcome')director.clock=standing?INTRO.walkEnd:.3;last=null;ink.clearRect(0,0,410,560);inkTex.needsUpdate=true;clock=0;life.look(null);lookKey=''},
-  render(state){if(dead||!fit())return;const now=performance.now(),raw=clock?now-clock:16;clock=now;const dt=Math.min(.05,raw/1000);if(raw<400)pace(raw);
+  // every arrival starts at the far end of the walk, and waits there until a frame has really been shown
+  restart(state){director.reset(state);hold=2;last=null;ink.clearRect(0,0,410,560);inkTex.needsUpdate=true;clock=0;life.look(null);lookKey=''},
+  render(state){if(dead||!fit())return;const now=performance.now(),raw=clock?now-clock:16;clock=now;const dt=hold>0?(hold--,0):Math.min(.05,raw/1000);if(raw<400)pace(raw);
    director.set(state);const f=director.step(dt),k=JSON.stringify(f.look);if(k!==lookKey){const a=f.look;if(!a||!lookKey||lookKey==='null'||Math.abs(a[0]-(JSON.parse(lookKey)||[9])[0])>.05){life.look(a?a[0]:null,a?a[1]:0);lookKey=k}}
    life.step(dt);const m=Math.min(1,Math.max(0,(f.thumb-.35)/.6)),mi=m*m*(3-2*m);body.morphTargetInfluences[0]=mi;if(nails?.morphTargetInfluences)nails.morphTargetInfluences[0]=mi;
    const report=act.pose(f.t,f.pose),cpu=performance.now()-now;draw(f);renderer.render(scene,cam);api.info={reach:report.arm,cpu,frames:(api.info?.frames||0)+1,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,ms:slow,ratio}},
