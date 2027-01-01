@@ -50,7 +50,9 @@ class Eye{
   // rings of the skin patch
   this.s=[-.12,-.05,0,.03,.07,.12,.18,.24,.3,.36,.42,.5,.6,.7,.8,.9,1];const K=this.s.length;this.K=K;
   this.pos=new Float32Array(N*K*3);const c=new Float32Array(N*K*3),ix=[];
-  const cs=rim.map(r=>col(r.uv)),sm=cs.map((_,i)=>{const o=[0,0,0];let w=0;for(let k=-14;k<=14;k++){const g=Math.exp(-k*k/70);w+=g;for(let e=0;e<3;e++)o[e]+=cs[(i+k+N*2)%N][e]*g}return o.map(v=>v/w)});
+  const raw=rim.map(r=>col(r.uv)),good=raw.filter(c=>c[1]<c[0]*.55),mid=[0,1,2].map(e=>good.map(c=>c[e]).sort((a,b)=>a-b)[good.length>>1]);
+  // a few rim samples fell on the old painted eye white and left a pale gap: those take the usual skin colour
+  const cs=raw.map(c=>c[1]<c[0]*.55?c:mid),sm=cs.map((_,i)=>{const o=[0,0,0];let w=0;for(let k=-14;k<=14;k++){const g=Math.exp(-k*k/70);w+=g;for(let e=0;e<3;e++)o[e]+=cs[(i+k+N*2)%N][e]*g}return o.map(v=>v/w)});
   this.up=rim.map(r=>clamp(sin(r.a)*3));
   for(let i=0;i<N;i++)for(let k=0;k<K;k++){const s=this.s[k],o=(i*K+k)*3,t=smooth((s-.4)/.6);let m=1,warm=[1,1,1];
     if(s<=0){warm=[.92,.62,.56];m=.8}
