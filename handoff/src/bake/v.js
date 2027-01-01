@@ -1,0 +1,10 @@
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
+import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
+window.THREE=THREE;
+window.boot=async url=>{const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(1200,1000);document.body.style.margin=0;document.body.append(r.domElement);
+ const s=new THREE.Scene();s.background=new THREE.Color(0x3a3c40);const g=(await new GLTFLoader().loadAsync(url)).scene;s.add(g);let mesh;g.traverse(o=>{if(o.isMesh)mesh=o});
+ const pm=new THREE.PMREMGenerator(r);s.environment=pm.fromScene(new RoomEnvironment()).texture;s.environmentIntensity=.7;const l=new THREE.DirectionalLight(0xfff2e0,1.2);l.position.set(-1,2,3);s.add(l);
+ window.V={r,s,g,mesh};
+ window.ortho=(x0,x1,y0,y1,yaw=0)=>{const w=x1-x0,h=y1-y0,W=1200,H=Math.round(W*h/w);r.setSize(W,H);const c=new THREE.OrthographicCamera(-w/2,w/2,h/2,-h/2,.01,10),cx=(x0+x1)/2,cy=(y0+y1)/2;c.position.set(Math.sin(yaw)*3+cx,cy,Math.cos(yaw)*3);c.lookAt(cx,cy,0);r.render(s,c);return r.domElement.toDataURL()};
+ return true};

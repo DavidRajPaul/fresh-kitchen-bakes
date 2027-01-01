@@ -1,0 +1,53 @@
+/* Prototype: one bakery kitchen behind the whole website. */
+#kitchen{position:fixed;inset:0;width:100vw;height:100lvh;z-index:-1;pointer-events:none;filter:blur(5px) brightness(.7) saturate(1.08);transform:scale(1.04);transition:filter 1.6s .3s,transform 2s}
+html.hero-view #kitchen{filter:blur(2.5px) brightness(.72) saturate(1.08)}
+html.cooking #kitchen{filter:none;transform:none}
+html.kitchen{background:#2a140c}
+/* the solid brown page colours come away, so the kitchen shows through */
+html.kitchen body{background:transparent}
+html.kitchen #home{background:transparent!important}
+html.kitchen #home:after{background:linear-gradient(90deg,#230d05b8,#230d0540 55%,#0000),linear-gradient(transparent 70%,#230d05aa)!important}
+html.kitchen .ambience{display:none}
+html.kitchen :is(#bakes,#faq,#services){background:#fff4e2e6;backdrop-filter:blur(6px);margin-block:38vh;border-radius:28px;width:min(1180px,94vw);margin-inline:auto}
+html.kitchen #about{background:#f8e9d8ec;margin:38vh auto;width:min(1180px,94vw);border-radius:28px}
+html.kitchen :is(#process,footer){background:#3b1d10e8}
+html.kitchen #process{width:min(1180px,94vw);margin:38vh auto;border-radius:28px;overflow:hidden}
+html.kitchen body>header{background:#2b0e0bd9;backdrop-filter:blur(14px);left:0;right:0;padding-inline:var(--pad,5vw)}
+/* stepping in: the page drifts past you as the camera goes to the counter */
+body>:is(header,main,footer){transition:opacity .55s,transform .9s cubic-bezier(.5,0,.3,1),visibility 0s}
+html.cooking body>:is(main,footer){opacity:0;transform:scale(1.16);visibility:hidden;transition:opacity .55s,transform .9s cubic-bezier(.5,0,.3,1),visibility 0s .9s}
+html.cooking body>header{opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s .4s}
+html.kitchen #formBox,html.kitchen #formBox::backdrop{background:transparent}
+html.kitchen #formBox[open]{animation:none}
+html.kitchen #formBox .counter-shell{background:none}
+html.kitchen #formBox :is(.counter-shelves,.counter-wood){display:none}
+html.kitchen #formBox :is(.counter-scene,.counter-scroll){background:transparent}
+html.kitchen #formBox .counter-top{background:#2b0e0bd9;animation:drop .6s .2s both}
+html.kitchen #formBox .counter-paper{animation:slide-in .9s 1.15s cubic-bezier(.2,.8,.2,1) both;box-shadow:4px 5px 0 #e1ca9f,7px 8px 0 #bda27f,0 30px 70px #1a080399}
+html.kitchen #formBox #bakerStage{transition:opacity .5s 1.2s}
+html.kitchen #formBox .counter-greeting{animation:fade .6s 3.8s both}
+@keyframes drop{from{transform:translateY(-100%)}}@keyframes slide-in{from{opacity:0;transform:translateY(60px) rotate(2.5deg)}}@keyframes fade{from{opacity:0}}
+@media(min-width:761px) and (min-aspect-ratio:1/1){
+ #formBox .counter-shell{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ #formBox .counter-scene{overflow:visible;z-index:1}
+ #formBox #bakerStage{width:160vw;max-width:none;left:-55vw;right:auto}
+ #formBox .counter-scroll{z-index:2;padding:4vh 4vw 0;scrollbar-width:none}
+ #formBox .counter-paper{max-width:560px;margin-right:0}
+}
+@media(max-width:760px),(max-aspect-ratio:1/1){
+ html.kitchen #formBox .counter-shell{grid-template-rows:56px minmax(150px,31dvh) minmax(0,1fr)}
+ html.kitchen #formBox[data-baker-peek] .counter-shell{grid-template-rows:48px 0 minmax(0,1fr)}
+ html.kitchen #formBox .counter-scroll{padding:0 14px 24px}
+ html.kitchen #formBox[data-baker-mode] .counter-greeting{background:#2a120ccc;border-radius:14px;padding:10px 12px;align-self:flex-end;color:#fff2d8}
+}
+@media(prefers-reduced-motion:reduce){#kitchen,body>*,html.kitchen #formBox *{transition:none!important;animation:none!important}}
+html.kitchen,html.kitchen body{overflow-x:clip}
+html.cooking body{overflow:hidden}
+
+/* she is part of the kitchen now: nothing is drawn over it */
+html.kitchen #formBox #bakerCharacter,html.kitchen #formBox .counter-scene>#bakerStage{display:none}
+html.kitchen #bakerPeek #bakerCharacter{display:none}
+html.kitchen #bakerPeek #bakerStage{opacity:1}
+/* a gentle darkening at the edges draws the eye in */
+html.kitchen body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(120% 95% at 50% 42%,#0000 58%,#1c080370)}
+@media(min-width:761px){html.kitchen #formBox[data-baker-mode] .counter-greeting{background:#2a120cc7;color:#fff2d8;border-radius:18px;padding:10px 22px;width:max-content;justify-self:center;align-self:flex-end;margin-bottom:34px}}
