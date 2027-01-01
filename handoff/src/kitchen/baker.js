@@ -14,7 +14,7 @@ export function rummage(s){const burst=max(0,sin(s*2.7)+.35*sin(s*4.2+1))/1.35,p
 export function createBaker(scene,calm){
  const group=new Group(),body=new Group();group.add(body);group.scale.setScalar(SIZE);scene.add(group);
  let ready=null,failed=false,state='welcome',wanted=false,arrivedAt=0,up=0,standing=false,last=null,lookKey='';
- const director=new Director(),sheet=document.createElement('canvas');sheet.width=410;sheet.height=560;const ink=sheet.getContext('2d'),inkTex=new CanvasTexture(sheet);inkTex.colorSpace=SRGBColorSpace;
+ const director=new Director();director.restAfter=20*SPEED;const sheet=document.createElement('canvas');sheet.width=410;sheet.height=560;const ink=sheet.getContext('2d'),inkTex=new CanvasTexture(sheet);inkTex.colorSpace=SRGBColorSpace;
  // until she has loaded, her hat alone keeps searching: a small cut-out of the very same hat
  const loader=new TextureLoader(),flat=(name)=>{const m=new Sprite(new SpriteMaterial({transparent:true,toneMapped:false,opacity:0}));loader.load(new URL(name,document.baseURI).href,t=>{t.colorSpace=SRGBColorSpace;m.material.map=t;m.material.opacity=1;m.material.needsUpdate=true;m.userData.ok=true});scene.add(m);return m};
  const hat=flat('hat.webp'),still=flat('still.webp');still.visible=false;

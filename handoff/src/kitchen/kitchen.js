@@ -180,7 +180,7 @@ function finish(){
  windowArch(HERS-.57,1.36,-.87,.46,.56,'#fffaf0');
  for(const [cx,top,drop,half,wide] of [[HERS-.57,1.655,.57,.23,.17],[-3.2,1.99,.99,.45,.29]]){D.rod(cx,top,-.765,half);for(const side of [-1,1])D.curtain(cx,top,-.765,half,drop,side,wide)}
  {const ray=wash(soft('rgba(255,226,160,.30)','rgba(255,226,160,0)'),HERS-.2,1.25,-.6,.5,1.7,1,T.AdditiveBlending);ray.rotation.z=.62}
- D.vase(HERS+.54,TOP,.06,1.05);D.bottle(HERS-.5,TOP,-.06);D.bottle(HERS-.62,TOP,.05,'CREAM');trail(HERS+.82,1.28,-.76);
+ D.vase(HERS+.54,TOP,.06,1.05);D.bottle(HERS-.38,TOP,.3);trail(HERS+.82,1.28,-.76);
  // between the treats: the day's menu, two favourites framed, and herbs hanging to dry
  chalk(-.08,1.78,-.86);picture('7',.68,1.79,-.86,.27,.34);picture('12',4.5,1.78,-.86,.3,.38);picture('22',4.92,1.72,-.86,.24,.24);
  for(const [x,f] of [[-2.72,'#c9a4d8'],[.98,null],[4.22,'#f2b63c'],[HERS+.52,'#e9785a']])hang(x,2.2,-.66,1.4,()=>bunch(x,2.04,-.66,'#7d9458',f));
