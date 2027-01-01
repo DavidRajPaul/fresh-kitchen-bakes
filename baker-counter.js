@@ -1,5 +1,5 @@
 /* Presentation only. No networking, storage, or customer data reaches the character renderer.
-   Replace CanvasBaker with a GLB renderer implementing render(state,time,progress,reduced). */
+   The 3D baker and the drawn CanvasBaker share one contract: render(state,time,progress,reduced). */
 (function(){
 'use strict';
 const copy={
@@ -48,8 +48,8 @@ class CanvasBaker{
   }
   c.beginPath();c.moveTo(-56,-35);c.quadraticCurveTo(-33,-47-progress*3,-14,-35);c.moveTo(14,-35);c.quadraticCurveTo(33,-47-progress*3,55,-35);c.strokeStyle='#583823';c.lineWidth=5;c.lineCap='round';c.stroke();
   ellipse(0,15,11,10,grad(0,13,15,'#f6c49b','#c27b5a'));
-  const smile=thumb?24:10+progress*8;c.beginPath();c.moveTo(-22,36);c.quadraticCurveTo(0,36+smile,22,36);c.strokeStyle='#8c4937';c.lineWidth=3.7;c.stroke();
-  if(thumb||progress>.76)path([[-19,37],[0,44,13,42,19,37],[0,55,-13,49,-19,37]],'#fff6e7');c.restore();
+  const smile=11;c.beginPath();c.moveTo(-22,36);c.quadraticCurveTo(0,36+smile,22,36);c.strokeStyle='#8c4937';c.lineWidth=3.7;c.stroke();
+  c.restore();
   // Cream puffed cap
   ellipse(210,63,83,22,'#f7ebd6');ellipse(167,47,35,32,grad(163,37,44,'#fffef8','#d5c4aa'));ellipse(210,35,44,39,grad(205,23,53,'#fffef8','#d9c8ae'));ellipse(253,47,36,32,grad(249,34,48,'#fffdf4','#cdbda6'));rr(135,63,150,26,13,grad(204,70,85,'#fff9ed','#d8c7ab'));
   if(wave||thumb){
@@ -66,44 +66,124 @@ class CanvasBaker{
   }c.restore();
  }
 }
+/* Shows the 3D baker when the device can, and the drawn baker only when it cannot (reduced motion, data saver,
+   no WebGL, a failed or stalled download). She is prepared after the homepage has loaded and always walks in;
+   anyone who opens the enquiry before she is ready waits a moment for her, never a stand-in. */
+const MODEL='assets/baker/baker.glb?v=2',RUNTIME='./assets/baker/baker-3d.js?v=4',STALLED=20000;
+const SMALL=matchMedia('(max-width:760px),(max-aspect-ratio:1/1)');
+class BakerStage{
+ constructor(dialog,canvas,onReady,onDrawn){this.dialog=dialog;this.canvas=canvas;this.drawn=new CanvasBaker(canvas);this.onReady=onReady;this.onDrawn=onDrawn;this.stage=null;this.loading=false;this.failed=false;this.tries=0;this.showDrawn=true;this.last=null;this.view='scene'}
+ get live(){return !!this.stage&&!this.stage.lost}
+ get saving(){const c=navigator.connection;return !!c&&(c.saveData||/2g/.test(c.effectiveType||''))}
+ prepare(){if(this.failed||this.saving||this.live)return;this.load()}
+ open(state,reduced){
+  if(this.failed&&this.tries<3)this.failed=false;
+  if(reduced||this.failed||navigator.connection?.saveData){this.mode('drawn');return}
+  if(this.live){this.stage.restart(state);this.mode('3d');return}
+  this.mode('wait');clearTimeout(this.patience);this.patience=setTimeout(()=>{if(!this.live&&this.dialog.open){this.failed=true;this.mode('drawn');this.onDrawn()}},STALLED);this.load();
+ }
+ async load(){
+  if(this.loading||this.stage)return;this.loading=true;this.tries++;const el=document.createElement('canvas');el.id='bakerStage';el.setAttribute('aria-hidden','true');
+  try{
+   this.canvas.before(el);const {createStage}=await import(RUNTIME);
+   const stage=await createStage(el,new URL(MODEL,document.baseURI).href,{onLost:()=>this.fail(el)});
+   if(this.failed){stage.dispose();el.remove();return}
+   this.stage=stage;stage.frame(this.view);clearTimeout(this.patience);if(this.dialog.open)this.onReady();
+  }catch{this.fail(el)}finally{this.loading=false}
+ }
+ fail(el){this.stage=null;el.remove();clearTimeout(this.patience);if(!this.dialog.open)return;this.failed=true;this.mode('drawn');this.redraw();this.onDrawn()}
+ mode(m){this.showDrawn=m==='drawn';this.dialog.dataset.bakerMode=m;if(this.showDrawn)this.redraw()}
+ redraw(){if(this.last)this.drawn.render(...this.last)}
+ // 'peek' is the small baker on the notebook; `parent` is where her canvases live meanwhile
+ frame(view,parent,before){this.view=view;for(const el of [this.stage?.canvas,this.canvas])if(el)parent.insertBefore(el,before);this.stage?.frame(view)}
+ render(state,time,progress,reduced){
+  this.last=[state,time,progress,reduced];
+  if(this.live&&!reduced){if(this.dialog.dataset.bakerMode!=='3d')this.mode('3d');this.stage.render(state,time,progress,reduced);return}
+  if(reduced&&!this.showDrawn)this.mode('drawn');else if(this.showDrawn)this.redraw();
+ }
+ pause(){this.stage?.pause()}
+ close(){this.pause();clearTimeout(this.patience)}
+}
 window.createBakerCounter=function(dialog,form){
- const canvas=dialog.querySelector('#bakerCharacter'),renderer=new CanvasBaker(canvas);
+ const canvas=dialog.querySelector('#bakerCharacter'),renderer=new BakerStage(dialog,canvas,arrive,()=>{if(greeting)greet(false)});
  const reduced=matchMedia('(prefers-reduced-motion: reduce)'),message=dialog.querySelector('#bakerGreeting'),subtitle=dialog.querySelector('#bakerLine');
  const fields=[...form.querySelectorAll('input:not([name="_honey"]),select,textarea')];
  const required=fields.filter(el=>el.required||el.name==='Request');
- let state='idle',progress=0,start=0,raf=0,sequence=[],reaction=0,settle=0,sending=false,success=false,opened=false,viewportHeight=0;
- const lengths=new WeakMap();let edited=false;
+ let state='idle',progress=0,start=0,raf=0,sequence=[],reaction=0,settle=0,sending=false,success=false,opened=false,viewportHeight=0,viewportWidth=0;
+ const lengths=new WeakMap();let edited=false,touched=false;
  function updateProgress(){progress=required.filter(el=>el.value.trim()&&el.validity.valid).length/Math.max(1,required.length)}
  function display(){renderer.render(state,(performance.now()-start)/1000,progress,reduced.matches)}
  function tick(now){raf=0;if(!opened||reduced.matches||document.hidden)return;renderer.render(state,(now-start)/1000,progress,false);raf=requestAnimationFrame(tick)}
  function run(){if(!raf&&!reduced.matches&&opened&&!document.hidden)raf=requestAnimationFrame(tick)}
- function stop(){if(raf)cancelAnimationFrame(raf);raf=0}
+ function stop(){if(raf)cancelAnimationFrame(raf);raf=0;renderer.pause()}
  function set(next){state=next;dialog.dataset.bakerState=next;start=performance.now();message.textContent=copy[next][0];subtitle.textContent=copy[next][1];display();run()}
  function cancelSequence(){sequence.forEach(clearTimeout);sequence=[];clearTimeout(reaction);clearTimeout(settle)}
  function after(fn,ms){sequence.push(setTimeout(fn,ms))}
- function refresh(){updateProgress();for(const el of fields)lengths.set(el,el.value.length);display()}
- function viewport(){if(!opened)return;const vv=window.visualViewport;const height=Math.round(vv?.height||innerHeight);dialog.style.setProperty('--counter-vh',height+'px');dialog.toggleAttribute('data-keyboard',viewportHeight-height>110)}
- function finishIntro(){if(!opened||sending||success)return;cancelSequence();dialog.removeAttribute('data-baker-opening');set(progress===1?'ready':'idle')}
+ // the notes field grows by whole ruled lines instead of scrolling inside
+ function grow(){for(const el of fields)if(el.matches('textarea')){el.style.height='';if(el.scrollHeight>el.offsetHeight+6)el.style.height=Math.ceil((el.scrollHeight-6)/32)*32+'px'}}
+ function refresh(){grow();updateProgress();for(const el of fields)lengths.set(el,el.value.length);display()}
+ function viewport(){
+  if(!opened)return;const vv=window.visualViewport,zoomed=vv&&vv.scale>1.01;if(zoomed)return;const height=Math.round(vv?.height||innerHeight);
+  if(innerWidth!==viewportWidth){viewportWidth=innerWidth;viewportHeight=height}// turned sideways
+  viewportHeight=Math.max(viewportHeight,height);const keyboard=viewportHeight-height>110,was=dialog.hasAttribute('data-keyboard');
+  dialog.style.setProperty('--counter-vh',height+'px');dialog.style.top=Math.round(vv?.offsetTop||0)+'px';dialog.toggleAttribute('data-keyboard',keyboard);
+  if(peeking){if(was&&!keyboard)leave();else if(keyboard!==was)settleOn(document.activeElement)}
+ }
+ // On phones the keyboard hides the scene, so while somebody types she stands on the notebook, just above their field.
+ const scene=dialog.querySelector('.counter-scene'),scroller=dialog.querySelector('.counter-scroll'),paper=dialog.querySelector('.counter-paper'),touch=matchMedia('(pointer:coarse)');
+ const peek=document.createElement('div');peek.id='bakerPeek';peek.setAttribute('aria-hidden','true');peek.hidden=true;paper.append(peek);
+ let peeking=false,going=0,pressed=false;
+ const typed=el=>el.matches('textarea,input:not([type=date])');
+ function settleOn(el){
+  if(!peeking||!fields.includes(el)&&el?.id!=='countryCode')return;
+  const label=el.closest('label')||el,high=peek.offsetHeight,room=scroller.clientHeight;
+  let l=label.getBoundingClientRect(),f=el.getBoundingClientRect();const s=scroller.getBoundingClientRect(),end=()=>Math.min(f.bottom,f.top+66),want=Math.max(8,Math.min(high+8,room-(end()-l.top)-12));
+  if(l.top-s.top<want||end()>s.top+room-8)scroller.scrollTop+=l.top-s.top-want;
+  l=label.getBoundingClientRect();peek.style.transform=`translateY(${Math.round(l.top-paper.getBoundingClientRect().top-high)}px)`;
+ }
+ function visit(el){
+  clearTimeout(going);if(!opened||sending||success||reduced.matches||!SMALL.matches||!touch.matches)return;
+  if(document.documentElement.classList.contains('kitchen'))return;// there she stays on screen as a round picture
+  if(!peeking){if(!typed(el))return;peeking=true;peek.hidden=false;dialog.setAttribute('data-baker-peek','');renderer.frame('peek',peek,null);display()}
+  settleOn(el);
+ }
+ function leave(){clearTimeout(going);if(!peeking)return;peeking=false;peek.hidden=true;dialog.removeAttribute('data-baker-peek');renderer.frame('scene',scene,scene.querySelector('.counter-greeting'));if(opened)display()}
+ // wait for a finished tap, so nothing moves away from under a finger
+ function leaveSoon(){clearTimeout(going);going=setTimeout(()=>{if(pressed)leaveSoon();else if(!form.contains(document.activeElement)||document.activeElement.matches('button'))leave()},350)}
+ for(const [type,down] of [['pointerdown',true],['pointerup',false],['pointercancel',false]])window.addEventListener(type,()=>{pressed=down},{passive:true,capture:true});
+ form.addEventListener('focusin',e=>visit(e.target));form.addEventListener('focusout',leaveSoon);
+ let greeting=false;
+ // the 3D baker walks in at her own pace; the form is usable the whole time
+ function greet(slow){greeting=true;set('welcome');after(()=>set('wave'),slow?3050:350);after(()=>set('notebook'),slow?4150:830);after(finishIntro,slow?5250:1330)}
+ function arrive(){
+  if(!opened||reduced.matches)return;renderer.stage.restart(sending?'sending':state==='success'||state==='error'?state:'welcome');
+  if(greeting||(!touched&&state==='idle')){cancelSequence();greet(true)}else display();run()
+ }
+ function finishIntro(){if(!opened||sending||success)return;greeting=false;cancelSequence();dialog.removeAttribute('data-baker-opening');set(progress===1?'ready':'idle')}
  function open(initial='welcome'){
-  cancelSequence();opened=true;success=false;sending=initial==='sending';edited=false;viewportHeight=Math.round(window.visualViewport?.height||innerHeight);viewport();refresh();
+  cancelSequence();opened=true;success=false;sending=initial==='sending';edited=touched=greeting=false;viewportHeight=Math.round(window.visualViewport?.height||innerHeight);viewport();renderer.open(initial,reduced.matches);refresh();
   dialog.querySelector('.counter-scroll').scrollTop=0;
   if(sending){set('sending');return}
   if(reduced.matches){set('idle');return}
-  dialog.setAttribute('data-baker-opening','');set('welcome');after(()=>set('wave'),470);after(()=>set('notebook'),1120);after(finishIntro,1800)
+  dialog.setAttribute('data-baker-opening','');
+  if(dialog.dataset.bakerMode==='wait'){greeting=true;set('welcome')}else greet(renderer.live)
  }
  function onEdit(e){
-  const el=e.target;if(!fields.includes(el)||!opened||sending||success)return;
-  if(dialog.hasAttribute('data-baker-opening'))finishIntro();
+  const el=e.target;if(!fields.includes(el)||!opened||sending||success)return;grow();
+  touched=true;if(greeting)finishIntro();
   const old=lengths.get(el)??0;edited=edited||el.value.length<old||e.inputType?.startsWith('delete');lengths.set(el,el.value.length);updateProgress();
-  clearTimeout(reaction);clearTimeout(settle);reaction=setTimeout(()=>{if(!opened||sending||success)return;set(edited?'erase':'write');edited=false;settle=setTimeout(()=>{if(opened&&!sending&&!success)set(progress===1?'ready':'idle')},1050)},320)
+  clearTimeout(reaction);clearTimeout(settle);reaction=setTimeout(()=>{if(!opened||sending||success)return;set(edited?'erase':'write');edited=false;settle=setTimeout(()=>{if(opened&&!sending&&!success)set(progress===1?'ready':'idle')},800)},240)
  }
  form.addEventListener('input',onEdit);form.addEventListener('change',onEdit);
- form.addEventListener('focusin',()=>{if(dialog.hasAttribute('data-baker-opening'))finishIntro()});
+ form.addEventListener('focusin',()=>{touched=true;if(greeting)finishIntro()});
  dialog.querySelector('.counter-back').addEventListener('click',()=>dialog.close());
- dialog.addEventListener('close',()=>{opened=false;cancelSequence();stop();dialog.removeAttribute('data-baker-opening');dialog.removeAttribute('data-keyboard')});
- reduced.addEventListener('change',()=>{if(!opened)return;if(reduced.matches){stop();if(dialog.hasAttribute('data-baker-opening'))finishIntro();display()}else run()});
- window.visualViewport?.addEventListener('resize',viewport);window.addEventListener('resize',viewport);
+ dialog.addEventListener('close',()=>{leave();opened=greeting=false;cancelSequence();stop();renderer.close();dialog.removeAttribute('data-baker-opening');dialog.removeAttribute('data-keyboard')});
+ reduced.addEventListener('change',()=>{if(!opened)return;if(reduced.matches){stop();if(greeting)finishIntro();display()}else{if(!renderer.live)renderer.open(state,false);display();run()}});
+ window.visualViewport?.addEventListener('resize',viewport);window.visualViewport?.addEventListener('scroll',viewport);window.addEventListener('resize',viewport);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else if(opened)run()});
- return {open,refresh,sending(){cancelSequence();sending=true;success=false;dialog.removeAttribute('data-baker-opening');set('sending')},success(){if(success)return;cancelSequence();sending=false;success=true;progress=1;set('success')},error(){cancelSequence();sending=false;success=false;set('error')}}
+ // bring her in and warm her up once the homepage itself is done, so nothing competes with it
+ function prepare(){if(!reduced.matches)(window.requestIdleCallback||(f=>setTimeout(f,300)))(()=>renderer.prepare(),{timeout:2500})}
+ if(document.readyState==='complete')setTimeout(prepare,400);else window.addEventListener('load',()=>setTimeout(prepare,400),{once:true});
+ return {open,refresh,sending(){if(peeking)document.activeElement?.blur();leave();cancelSequence();sending=true;success=false;dialog.removeAttribute('data-baker-opening');set('sending')},success(){if(success)return;cancelSequence();sending=false;success=true;progress=1;set('success')},error(){cancelSequence();sending=false;success=false;set('error')}}
 };
 })();

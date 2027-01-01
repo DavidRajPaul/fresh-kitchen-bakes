@@ -1,0 +1,84 @@
+/* Prototype: one bakery kitchen behind the whole website. */
+#kitchen{position:fixed;inset:0;width:100vw;height:100lvh;z-index:-1;pointer-events:none;filter:blur(5px) brightness(.7) saturate(1.08);transform:scale(1.04);transition:filter 1.6s .3s,transform 2s,opacity 1.1s ease}
+/* while the 3D kitchen loads, a soft still of it stands in, and the real one fades in over it */
+html.kitchen-wait #kitchen{opacity:0}
+html.kitchen #kitchen{opacity:1}
+html.hero-view #kitchen{filter:blur(2.5px) brightness(.72) saturate(1.08)}
+html.cooking #kitchen{filter:none;transform:none}
+html:is(.kitchen,.kitchen-wait){background:#2a140c}
+/* the solid brown page colours come away, so the kitchen shows through */
+html:is(.kitchen,.kitchen-wait) body{background:transparent}
+html:is(.kitchen,.kitchen-wait) #home{background:transparent!important}
+html:is(.kitchen,.kitchen-wait) #home:after{background:linear-gradient(90deg,#230d05b8,#230d0540 55%,#0000),linear-gradient(transparent 70%,#230d05aa)!important}
+html:is(.kitchen,.kitchen-wait) .ambience{display:none}
+html:is(.kitchen,.kitchen-wait) :is(#bakes,#faq,#services){background:#fff4e2e6;backdrop-filter:blur(6px);margin-block:38vh;border-radius:28px;width:min(1180px,94vw);margin-inline:auto}
+html:is(.kitchen,.kitchen-wait) #about{background:#f8e9d8ec;margin:38vh auto;width:min(1180px,94vw);border-radius:28px}
+html:is(.kitchen,.kitchen-wait) :is(#process,footer){background:#3b1d10e8}
+html:is(.kitchen,.kitchen-wait) #process{width:min(1180px,94vw);margin:38vh auto;border-radius:28px;overflow:hidden}
+html:is(.kitchen,.kitchen-wait) body>header{background:#2b0e0bd9;backdrop-filter:blur(14px);left:0;right:0;padding-inline:var(--pad,5vw)}
+/* stepping in: the page drifts past you as the camera goes to the counter */
+body>:is(header,main,footer){transition:opacity .55s,transform .9s cubic-bezier(.5,0,.3,1),visibility 0s}
+html.cooking body>:is(main,footer){opacity:0;transform:scale(1.16);visibility:hidden;transition:opacity .55s,transform .9s cubic-bezier(.5,0,.3,1),visibility 0s .9s}
+html.cooking body>header{opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s .4s}
+html.kitchen #formBox,html.kitchen #formBox::backdrop{background:transparent}
+html.kitchen #formBox[open]{animation:none}
+html.kitchen #formBox .counter-shell{background:none}
+html.kitchen #formBox :is(.counter-shelves,.counter-wood){display:none}
+html.kitchen #formBox :is(.counter-scene,.counter-scroll){background:transparent}
+html.kitchen #formBox .counter-top{background:#2b0e0bd9;animation:drop .6s .2s both}
+html.kitchen #formBox .counter-paper{animation:slide-in .8s .85s cubic-bezier(.2,.8,.2,1) both;box-shadow:4px 5px 0 #e1ca9f,7px 8px 0 #bda27f,0 30px 70px #1a080399}
+html.kitchen #formBox #bakerStage{transition:opacity .5s 1.2s}
+html.kitchen #formBox .counter-greeting{animation:fade .5s 2.8s both}
+@keyframes drop{from{transform:translateY(-100%)}}@keyframes slide-in{from{opacity:0;transform:translateY(60px) rotate(2.5deg)}}@keyframes fade{from{opacity:0}}
+@media(min-width:761px) and (min-aspect-ratio:1/1){
+ #formBox .counter-shell{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ #formBox .counter-scene{overflow:visible;z-index:1}
+ #formBox #bakerStage{width:160vw;max-width:none;left:-55vw;right:auto}
+ #formBox .counter-scroll{z-index:2;padding:4vh 4vw 0;scrollbar-width:none}
+ #formBox .counter-paper{max-width:560px;margin-right:0}
+}
+@media(max-width:760px),(max-aspect-ratio:1/1){
+ html.kitchen #formBox .counter-shell{grid-template-rows:56px minmax(150px,31dvh) minmax(0,1fr)}
+ #formBox .counter-shell{position:relative}
+ html.kitchen #formBox[data-avatar] .counter-top{grid-area:1/1}
+ html.kitchen #formBox[data-avatar] .counter-scene{grid-area:2/1}
+ /* the form lies over her part of the screen and scrolls up across it */
+ html.kitchen #formBox[data-avatar] .counter-scroll{grid-area:2/1/4/2;z-index:2}
+ /* her words are in the speech bubble instead, where nothing cuts them off */
+ html.kitchen #formBox[data-avatar] .counter-greeting{opacity:0;animation:none}
+ html.kitchen #formBox .counter-scroll{padding:0 14px 24px}
+ html.kitchen #formBox[data-baker-mode] .counter-greeting{background:#2a120ccc;border-radius:14px;padding:10px 12px;align-self:flex-end;color:#fff2d8}
+}
+@media(prefers-reduced-motion:reduce){#kitchen,body>*,html.kitchen #formBox *{transition:none!important;animation:none!important}}
+html.kitchen,html.kitchen body{overflow-x:clip}
+html.cooking body{overflow:hidden}
+
+/* she is part of the kitchen now: nothing is drawn over it */
+html.kitchen #formBox #bakerCharacter,html.kitchen #formBox .counter-scene>#bakerStage{display:none}
+html.kitchen #bakerPeek #bakerCharacter{display:none}
+html.kitchen #bakerPeek #bakerStage{opacity:1}
+/* a gentle darkening at the edges draws the eye in */
+html:is(.kitchen,.kitchen-wait) body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(120% 95% at 50% 42%,#0000 58%,#1c080370)}
+html.kitchen #formBox[data-baker-mode] .counter-greeting span{color:#f0d4b5}
+@media(min-width:761px){html.kitchen #formBox[data-baker-mode] .counter-greeting{background:#2a120cc7;color:#fff2d8;border-radius:18px;padding:10px 22px;width:max-content;justify-self:center;align-self:flex-end;margin-bottom:34px}}
+
+/* phones: her chat head. It can be dragged, so it does not scroll the page under the finger */
+#bakerHead{display:none;position:absolute;left:0;top:0;z-index:5;opacity:0;overflow:hidden;touch-action:none;pointer-events:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab}
+#bakerHead canvas{display:block;width:100%;height:100%;pointer-events:none}
+#bakerHead.held{cursor:grabbing;filter:brightness(1.06)}
+#formBox[data-avatar] #bakerHead{display:block}
+
+#bakerBubble{display:none;position:absolute;left:0;top:0;z-index:6;width:max-content;max-width:min(190px,52vw);padding:8px 13px 9px;border-radius:16px;background:#fff8ea;color:#4a2015;box-shadow:0 8px 22px #1a080366;pointer-events:none;opacity:0;transition:opacity .35s;text-align:left}
+#bakerBubble strong{display:block;font:400 1.12rem/1.15 display,Georgia,serif}
+#bakerBubble span{display:block;font:.76rem/1.35 dm,sans-serif;color:#7a5645;margin-top:2px}
+#bakerBubble::after{content:'';position:absolute;width:12px;height:12px;background:inherit;transform:rotate(45deg);border-radius:2px}
+#bakerBubble[data-tail=down]::after{left:calc(var(--tail) - 6px);bottom:-5px}
+#bakerBubble[data-tail=up]::after{left:calc(var(--tail) - 6px);top:-5px}
+#bakerBubble[data-tail=side]::after{left:-5px;top:16px}
+#bakerBubble.pop{animation:pop .45s cubic-bezier(.2,.9,.3,1.4)}
+@keyframes pop{from{scale:.7}}
+#formBox[data-avatar] #bakerBubble{display:block}
+#formBox[data-keyboard] #bakerBubble span{display:none}
+
+html:is(.kitchen,.kitchen-wait)::before{content:'';position:fixed;left:0;top:0;width:100vw;height:100lvh;z-index:-2;pointer-events:none;background:url(data:image/webp;base64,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) center/cover;filter:blur(3px) brightness(.72) saturate(1.08);transform:scale(1.04)}
+@media(max-width:760px),(max-aspect-ratio:1/1){html:is(.kitchen,.kitchen-wait)::before{background-image:url(data:image/webp;base64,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)}}

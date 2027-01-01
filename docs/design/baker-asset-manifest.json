@@ -1,0 +1,44 @@
+{
+ "character": "Fresh Kitchen Bakes baker, original design approved by David Raj Paul on 2026-12-31",
+ "source": {
+  "generator": "Tripo Studio",
+  "model_id": "ab3243cb-2b5a-438a-ba50-b20e5aa80f3d",
+  "rig": "Tripo Auto Rig, humanoid, Mixamo bone names, 65 bones",
+  "triangles": 87320,
+  "textures": "4096 px colour, normal, roughness/metalness",
+  "kept_at": "project files, baker-model/source (not published)"
+ },
+ "runtime": {
+  "model": {
+   "path": "assets/baker/baker.glb",
+   "bytes": 904360,
+   "sha256": "c421e11dd010f64689b237d61d64117bd056dab18420033e8746915bb6da3ce1",
+   "triangles": "about 61,000 body plus nails",
+   "bones": 71,
+   "morphs": [
+    "thumb correction, used only for the thumbs up"
+   ],
+   "textures": "WebP, colour 2048 px, normal 1024 px, roughness/metalness 512 px",
+   "compression": "EXT_meshopt_compression, EXT_texture_webp"
+  },
+  "code": {
+   "path": "assets/baker/baker-3d.js",
+   "bytes": 738435,
+   "sha256": "0546925d20059c43386d772d88d5c6eeadd3564c5cd31cd9a8231665e10e6b1a",
+   "source": "tools/baker"
+  }
+ },
+ "face": "One constant slight closed-lip smile. Eyes, lids and blinking are drawn in code because the rig has no face bones.",
+ "props": "Notepad, pen, eraser, tablet, tablet stand and counter are made in code (tools/baker/src/props.js).",
+ "animation": "No recorded clips. Movements are computed each frame on the approved rig (tools/baker/src/act.js) and chosen by the form's state (tools/baker/src/director.js).",
+ "state_mapping": {
+  "welcome, wave, notebook, idle": "walk in, wave, take notepad and pen, listen",
+  "write": "write generic scribbles",
+  "erase": "swap pen for eraser, rub out, swap back",
+  "ready": "straighten up and nod",
+  "sending": "put notepad down, check the tablet",
+  "success": "thumbs up, only after the confirmed saved response",
+  "error": "calm open hand, then back to the notepad"
+ },
+ "licences": "assets/baker/three-license.txt (three.js and meshoptimizer, MIT)"
+}
