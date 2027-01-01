@@ -18,7 +18,7 @@ const inBox=p=>p[2]>.04&&Math.abs(X(p[0])-CX)<330&&Y(p[1])>860&&Y(p[1])<1250;
 const mix=(a,b,f)=>{const A=V[a],B=V[b],l=(u,v)=>u.map((c,i)=>c+(v[i]-c)*f),near=f<.5?A:B,n=l(A.n,B.n),h=Math.hypot(...n)||1;V.push({p:l(A.p,B.p),n:n.map(c=>c/h),uv:l(A.uv,B.uv),J:[...near.J],W:[...near.W],m:l(A.m,B.m),mn:l(A.mn,B.mn),side:0});return V.length-1};
 // 1: finer triangles around the mouth (no cracks: every triangle on a split edge is split too)
 for(let it=0;it<7;it++){const mid=new Map(),key=(a,b)=>a<b?a+'_'+b:b+'_'+a;
- for(const f of F)for(let e=0;e<3;e++){const a=f[e],b=f[(e+1)%3],k=key(a,b);if(mid.has(k))continue;const P=V[a].p,Q=V[b].p,c=P.map((v,i)=>(v+Q[i])/2);if(inBox(c)&&Math.hypot(P[0]-Q[0],P[1]-Q[1],P[2]-Q[2])>(c[2]>.04&&(creaseDist(X(c[0]),Y(c[1]))[0]<34||dimples.some(q=>Math.hypot(X(c[0])-q[0],Y(c[1])-q[1])<30)||(Math.abs(X(c[0])-CX)<150&&Y(c[1])>1000&&Y(c[1])<1070)||(Math.abs(Y(c[1])-line(T(c[0])))<16&&Math.abs(T(c[0]))<1.12))?.0015:.0036))mid.set(k,mix(a,b,.5))}
+ for(const f of F)for(let e=0;e<3;e++){const a=f[e],b=f[(e+1)%3],k=key(a,b);if(mid.has(k))continue;const P=V[a].p,Q=V[b].p,c=P.map((v,i)=>(v+Q[i])/2);if(inBox(c)&&Math.hypot(P[0]-Q[0],P[1]-Q[1],P[2]-Q[2])>(c[2]>.04&&((Math.abs(Y(c[1])-line(T(c[0])))<72&&Math.abs(T(c[0]))<1.08)||creaseDist(X(c[0]),Y(c[1]))[0]<34||dimples.some(q=>Math.hypot(X(c[0])-q[0],Y(c[1])-q[1])<30)||(Math.abs(X(c[0])-CX)<150&&Y(c[1])>1000&&Y(c[1])<1070)||(Math.abs(Y(c[1])-line(T(c[0])))<16&&Math.abs(T(c[0]))<1.12))?.0015:.0036))mid.set(k,mix(a,b,.5))}
  if(!mid.size)break;const out=[];
  for(const f of F){const m=[0,1,2].map(e=>mid.get(key(f[e],f[(e+1)%3]))),n=m.filter(v=>v!==undefined).length;
   if(!n)out.push(f);else if(n===3){const [a,b,c]=f,[ab,bc,ca]=m;out.push([a,ab,ca],[ab,b,bc],[ca,bc,c],[ab,bc,ca])}
@@ -65,16 +65,24 @@ const region=v=>{const Xp=X(v.p[0]),Yp=Y(v.p[1]);if(v.p[2]<.04)return 0;const no
 const soft=smooth(i=>V[i].n,region,6),delta=smooth(i=>n1(i).map((q,e)=>q-n0(i)[e]),v=>v.p[2]>.04?1:0,14);
 V.forEach((v,i)=>{if(region(v)>0){const q=soft(i),h=Math.hypot(...q)||1;v.n=q.map(c=>c/h)}});
 const L={pos:[],nor:[]};V.forEach((v,i)=>{const moved=Math.hypot(...move[i])>1e-6,a=n0(i),b=n1(i);L.pos.push(...move[i]);L.nor.push(...delta(i))});
-// lips: a soft rose tint over the painted ones
-const tint=V.flatMap(v=>{const t=T(v.p[0]),d=Y(v.p[1])-line(t),up=v.side?v.side<0:d<0;let k=0;if(v.p[2]>.04&&Math.abs(t)<1){const depth=up?34*(1-Math.abs(t)**2.4)+2:56*(1-Math.abs(t)**2.2)+2;k=(1-ss(depth*.7,depth*1.25,Math.abs(d)))*(1-ss(.85,1,Math.abs(t)))*(up?.8:1)}return[1-.02*k,1-.27*k,1-.22*k]});
+// lips: their own soft coral shapes (the painted ones are removed from the texture), dimmer on the upper lip
+const LIP_UP=[.8,.55,.78],LIP_LO=[.86,.57,.8];
+const tint=V.flatMap(v=>{const t=T(v.p[0]),a=Math.abs(t),d=Y(v.p[1])-line(t),up=v.side?v.side<0:d<0;if(v.p[2]<.04||a>=1.08)return[1,1,1];
+ const bow=up?1-.18*Math.exp(-Math.pow(t/.14,2))+.1*Math.exp(-Math.pow((a-.28)/.2,2)):1,depth=(up?33*(1-Math.min(1,a)**2.2)*bow:44*(1-Math.min(1,a)**2.4))+2,k=(1-ss(depth-7,depth+6,Math.abs(d)))*(1-ss(.86,1.04,a)),base=up?LIP_UP:LIP_LO,seam=1-.4*(1-ss(1,6,Math.abs(d)))*(1-ss(.9,1.05,a));
+ return base.map(c=>(1+(c-1)*k)*seam)});
 // colour that only arrives with the laugh: soft corner shading, dimples, cheek blush, coral lower lip and its highlight
+const vUp=spline([[378,942],[430,941],[500,937],[560,933],[602,930],[628,936],[655,930],[700,935],[760,939],[815,941],[868,942]]),vLo=spline([[378,942],[400,975],[430,1022],[470,1072],[520,1118],[575,1146],[640,1155],[700,1142],[750,1112],[797,1064],[835,1008],[855,972],[868,942]]);
 L.col=V.flatMap((v,i)=>{const base=tint.slice(i*3,i*3+3);if(v.p[2]<.04)return[0,0,0];const Xp=X(v.p[0]+move[i][0]),Yp=Y(v.p[1]+move[i][1]);let m=[1,1,1];const blend=(c,w)=>{m=m.map((q,e)=>q*(1+(c[e]-1)*w))},g=(x,y,sx,sy)=>Math.exp(-Math.pow((Xp-x)/sx,2)-Math.pow((Yp-y)/sy,2));
  for(const [x,y] of [[382,944],[864,944]])blend([.74,.62,.6],g(x,y,24,17));
  for(const q of dimples)blend([.86,.79,.77],g(q[0],q[1],10,13));
  for(const s of [-1,1])blend([1.03,.9,.9],g(CX+s*225,838,90,70));
- const t=T(v.p[0]),d=Y(v.p[1])-line(t),low=v.side?v.side>0:d>=0;
- if(low&&Math.abs(t)<1){const ld=56*(1-Math.abs(t)**2.2)+2,k=(1-ss(ld*.75,ld*1.3,Math.abs(d)))*(1-ss(.75,1,Math.abs(t)));blend([.99,.95,1.16],k);blend([1.34,1.26,1.24],(1-ss(3,20,Math.abs(d)))*(1-ss(.6,.95,Math.abs(t))));blend([1.22,1.3,1.42],k*g(652,1123,62,11));blend([1.12,1.16,1.22],k*g(575,1117,22,9))}
- return base.map((c,e)=>c*(m[e]-1))});
+ // vermilion borders traced on the reference, each lip on its own
+ const t=T(v.p[0]),d=Y(v.p[1])-line(t),low=v.side?v.side>0:d>=0;let final=m.slice();
+ if(Math.abs(t)<1.08){const end=1-ss(.9,1.04,Math.abs(t));
+  if(!low){const k=ss(-6,6,Yp-vUp(Xp))*end*(1-ss(95,130,-d));final=m.map((q,e)=>q*(1+([.74,.5,.72][e]-1)*k))}
+  else{const k=(1-ss(-6,7,Yp-vLo(Xp)))*end*(1-ss(110,150,d));final=m.map((q,e)=>q*(1+([.84,.55,.78][e]-1)*k));const h=Math.exp(-Math.pow((Xp-650)/75,2)-Math.pow((Yp-1124)/13,2))*k;final=final.map((q,e)=>q*(1+[.22,.34,.42][e]*h))}}
+ else final=m;
+ return base.map((c,e)=>final[e]-c)});
 // 5: inside of the mouth
 const pts=slit.map(i=>V[i].p);const fit=(()=>{const A=[[0,0,0,0],[0,0,0,0],[0,0,0,0]];for(const [x,,z] of pts){const r=[1,x*40,(x*40)**2];for(let i=0;i<3;i++){for(let j=0;j<3;j++)A[i][j]+=r[i]*r[j];A[i][3]+=r[i]*z}}for(let c=0;c<3;c++)for(let r=0;r<3;r++)if(r!==c){const f=A[r][c]/A[c][c];for(let k=c;k<4;k++)A[r][k]-=f*A[c][k]}return A.map((r,i)=>r[3]/r[i])})();
 const zl=x=>fit[0]+fit[1]*x*40+fit[2]*(x*40)**2;

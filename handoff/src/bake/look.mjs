@@ -1,0 +1,91 @@
+// Likeness pass on top of the mouth bake: eyebrows, side locks, lip colour, skin tone, nose. Writes bake-look.json, base.png and normal.png.
+import fs from 'fs';import sharp from 'sharp';import {NodeIO} from '@gltf-transform/core';
+const o=JSON.parse(fs.readFileSync('bake-new.json')),K=6859,CX=628.5,CY=594,head=o.bones.findIndex(b=>/Head$/.test(b.name));
+const X=x=>CX+x*K,Y=y=>CY+(.8417-y)*K,mx=p=>(p-CX)/K,my=p=>.8417-(p-CY)/K,ss=(a,b,v)=>{v=Math.min(1,Math.max(0,(v-a)/(b-a)));return v*v*(3-2*v)},lerp=(a,b,f)=>a+(b-a)*f;
+const spline=P=>{const n=P.length,h=[],d=[],m=[];for(let i=0;i<n-1;i++){h[i]=P[i+1][0]-P[i][0];d[i]=(P[i+1][1]-P[i][1])/h[i]}m[0]=d[0];m[n-1]=d[n-2];for(let i=1;i<n-1;i++)m[i]=d[i-1]*d[i]<=0?0:2/(1/d[i-1]+1/d[i]);
+ return x=>{if(x<=P[0][0])return P[0][1];if(x>=P[n-1][0])return P[n-1][1];let i=0;while(x>P[i+1][0])i++;const u=(x-P[i][0])/h[i],u2=u*u,u3=u2*u;return P[i][1]*(2*u3-3*u2+1)+h[i]*m[i]*(u3-2*u2+u)+P[i+1][1]*(-2*u3+3*u2)+h[i]*m[i+1]*(u3-u2)}};
+const N=o.pos.length/3,P=i=>[o.pos[i*3],o.pos[i*3+1],o.pos[i*3+2]],F=[];for(let i=0;i<o.idx.length;i+=3)F.push([o.idx[i],o.idx[i+1],o.idx[i+2]]);
+const key=i=>P(i).map(c=>Math.round(c*2e5)).join(),wid=[],ids=new Map();for(let i=0;i<N;i++){const k=key(i)+':'+Math.round(o.laugh.pos[i*3+1]*1e5);if(!ids.has(k))ids.set(k,ids.size);wid.push(ids.get(k))}
+const W=ids.size,nb=[...Array(W)].map(()=>new Set()),wp=new Array(W);for(let i=0;i<N;i++)wp[wid[i]]=P(i);for(const f of F)for(let e=0;e<3;e++){const a=wid[f[e]],b=wid[f[(e+1)%3]];nb[a].add(b);nb[b].add(a)}
+// textures of the character
+const glb=await new NodeIO().read('new.glb'),tex=Object.fromEntries(glb.getRoot().listTextures().map(t=>[t.getName().split('_').pop(),t.getImage()]));
+const load=async k=>{const {data,info}=await sharp(tex[k]).ensureAlpha().raw().toBuffer({resolveWithObject:true});return{data,w:info.width,h:info.height}};
+const base=await load('basecolor'),normal=await load('normal'),rm=await load('rm'),outR=Buffer.from(rm.data);
+const at=(img,u,v)=>{const x=Math.min(img.w-1,Math.max(0,u*img.w|0)),y=Math.min(img.h-1,Math.max(0,v*img.h|0)),k=(y*img.w+x)*4;return[img.data[k],img.data[k+1],img.data[k+2]]};
+const isSkin=([r,g,b])=>r>95&&r-g>22&&g>=b-4&&r-b>38;
+// ---- where the old painted brows, lips and forehead strands are
+const both=(x,f)=>f(x<CX?x:2*CX-x);
+const oldBrow=(x,y)=>both(x,x=>{const top=spline([[165,425],[250,345],[330,292],[420,262],[522,300]])(x),bot=spline([[165,465],[250,420],[330,392],[430,400],[522,418]])(x);return ss(150,175,x)*(1-ss(540,562,x))*ss(top-16,top,y)*(1-ss(bot,bot+18,y))});
+const line=x=>{const t=(x-CX)/228;return 1005-45*t*t-15*t**4};
+const oldLip=(x,y)=>{const t=(x-CX)/228,a=Math.abs(t);if(a>1.15)return 0;const d=y-line(x),depth=d<0?42*(1-Math.min(1,a)**2.4)+8:62*(1-Math.min(1,a)**2.2)+8;return(1-ss(depth*.85,depth*1.2,Math.abs(d)))*(1-ss(1,1.15,a))};
+const forehead=(x,y)=>(1-ss(.75,1,Math.hypot((x-CX)/225,(y-330)/165)));
+const maskAt=p=>{if(p[2]<.035)return 0;const x=X(p[0]),y=Y(p[1]);return Math.max(oldBrow(x,y),oldLip(x,y),forehead(x,y))};
+// ---- skin colour under those features, filled in from the surrounding skin across the surface
+const col=new Array(W).fill(null),cnt=new Array(W).fill(0),mask=new Array(W).fill(0);
+for(let i=0;i<N;i++){const k=wid[i];mask[k]=Math.max(mask[k],maskAt(P(i)));const c=at(base,o.uv[i*2],o.uv[i*2+1]);if(isSkin(c)){col[k]||=[0,0,0];col[k]=col[k].map((v,e)=>v+c[e]);cnt[k]++}}
+const fill=col.map((c,k)=>c&&mask[k]<.02?c.map(v=>v/cnt[k]):null),fixed=fill.map(v=>!!v),free=[];for(let k=0;k<W;k++)if(!fixed[k]&&mask[k]>0)free.push(k);
+for(let it=0;it<600;it++)for(const k of free){const s=[0,0,0];let n=0;for(const j of nb[k])if(fill[j]){for(let e=0;e<3;e++)s[e]+=fill[j][e];n++}if(n)fill[k]=s.map(v=>v/n)}
+// ---- skin tone: smooth correction fitted to skin samples of the reference (see fit.py)
+const FIT=fs.existsSync('fit.json')?JSON.parse(fs.readFileSync('fit.json')):null;
+const basis=(x,y)=>{const u=(x-CX)/450,v=(y-750)/500,g=(cx,cy,r)=>Math.exp(-(((x-cx)/r)**2)-(((y-cy)/r)**2));return[1,u,v,u*u,v*v,u*v,g(380,830,130)+g(877,830,130),g(628,1215,110),g(628,330,180)]};
+const ratio=(x,y)=>{if(!FIT)return[1,1,1];const b=basis(Math.min(1000,Math.max(255,x)),Math.min(1230,Math.max(280,y)));return FIT.map(c=>Math.min(1.35,Math.max(.72,c.reduce((s,w,j)=>s+w*b[j],0))))};
+const mean=FIT?ratio(628,700):[1,1,1];
+const outB=Buffer.from(base.data),outN=Buffer.from(normal.data),done=new Uint8Array(base.w*base.h);
+for(const pass of [0,.05])for(const f of F){const uv=f.map(i=>[o.uv[i*2]*base.w,o.uv[i*2+1]*base.h]),[a,b,c]=uv,den=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]);if(Math.abs(den)<1e-9)continue;
+ const x0=Math.floor(Math.min(a[0],b[0],c[0]))-1,x1=Math.ceil(Math.max(a[0],b[0],c[0]))+1,y0=Math.floor(Math.min(a[1],b[1],c[1]))-1,y1=Math.ceil(Math.max(a[1],b[1],c[1]))+1;if(x1-x0>300||y1-y0>300)continue;
+ for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){if(x<0||y<0||x>=base.w||y>=base.h)continue;const i=y*base.w+x;if(done[i])continue;const px=x+.5,py=y+.5,l0=((b[1]-c[1])*(px-c[0])+(c[0]-b[0])*(py-c[1]))/den,l1=((c[1]-a[1])*(px-c[0])+(a[0]-c[0])*(py-c[1]))/den,l=[l0,l1,1-l0-l1];if(Math.min(...l)<-pass-1e-6)continue;done[i]=1;
+  const p=[0,1,2].map(e=>l.reduce((s,w,j)=>s+w*o.pos[f[j]*3+e],0)),m=maskAt(p);let rgb=[base.data[i*4],base.data[i*4+1],base.data[i*4+2]],skin=isSkin(rgb);
+  if(m>0){const fc=[0,1,2].map(e=>{let s=0,t=0;for(let j=0;j<3;j++){const q=fill[wid[f[j]]];if(q){s+=q[e]*Math.max(0,l[j]);t+=Math.max(0,l[j])}}return t?s/t:rgb[e]});rgb=rgb.map((v,e)=>lerp(v,fc[e],m));skin=skin||m>.5;
+   for(let e=0;e<3;e++)outN[i*4+e]=lerp(normal.data[i*4+e],[128,128,255][e],m)}
+  let isHair=false;if(skin){const r=p[2]>.03&&p[1]>.72?ratio(X(p[0]),Y(p[1])):mean;rgb=rgb.map((v,e)=>v*r[e])}
+  else if(p[1]>.74){const lum=.3*rgb[0]+.59*rgb[1]+.11*rgb[2];if(lum<105){const h=[lum*1.3,lum*.85,lum*.6];rgb=rgb.map((v,e)=>lerp(v,h[e],.85)*.88);isHair=true}}
+  if(isHair){const q=(((y+.5)/base.h*rm.h)|0)*rm.w+(((x+.5)/base.w*rm.w)|0);outR[q*4+1]=Math.max(outR[q*4+1],215)}
+  for(let e=0;e<3;e++)outB[i*4+e]=Math.min(255,Math.max(0,Math.round(rgb[e])))}}
+await sharp(outB,{raw:{width:base.w,height:base.h,channels:4}}).removeAlpha().png().toFile('base.png');
+await sharp(outR,{raw:{width:rm.w,height:rm.h,channels:4}}).removeAlpha().png().toFile('rm.png');
+await sharp(outN,{raw:{width:normal.w,height:normal.h,channels:4}}).removeAlpha().png().toFile('normal.png');
+// ---- geometry: flatten the carved brow grooves, calm the lid edge above the eyes, soften the nose
+const smooth=(weight,iters,onlyZ)=>{const w=wp.map(weight);for(let it=0;it<iters;it++){const nx=wp.map((p,k)=>{if(!w[k])return p;const s=[0,0,0];for(const j of nb[k])for(let e=0;e<3;e++)s[e]+=wp[j][e];const n=nb[k].size;return p.map((v,e)=>onlyZ&&e<2?v:v+(s[e]/n-v)*.6*w[k])});for(let k=0;k<W;k++)wp[k]=nx[k]}return w};
+const front=p=>p[2]>.035,browW=smooth(p=>front(p)?Math.max(oldBrow(X(p[0]),Y(p[1])),forehead(X(p[0]),Y(p[1]))*(Y(p[1])<420?.7:0)):0,40,true);
+const noseW=smooth(p=>front(p)?.7*(1-ss(.55,1,Math.hypot((X(p[0])-CX)/140,(Y(p[1])-815)/105))):0,5,false);
+const pitW=smooth(p=>front(p)?Math.exp(-Math.pow((X(p[0])-736)/34,2)-Math.pow((Y(p[1])-362)/48,2)):0,60,false);
+for(let k=0;k<W;k++){const p=wp[k],x=X(p[0]),y=Y(p[1]);if(!front(p))continue;const e=both(x,x=>Math.exp(-Math.pow((x-320)/110,4)-Math.pow((y-470)/36,2)));if(e>.05)wp[k]=[p[0],p[1],p[2]-.0048*e]}
+const touched=k=>browW[k]>0||noseW[k]>0||pitW[k]>.05;
+const fn=new Array(W).fill(0).map(()=>[0,0,0]);for(const f of F){const [a,b,c]=f.map(i=>wp[wid[i]]),u=b.map((q,i)=>q-a[i]),v=c.map((q,i)=>q-a[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];for(const i of f)for(let e=0;e<3;e++)fn[wid[i]][e]+=n[e]}
+for(let i=0;i<N;i++){const k=wid[i];if(!touched(k))continue;const t=Math.min(1,(browW[k]+noseW[k]+pitW[k]*2)*1.5),h=Math.hypot(...fn[k])||1,n=[0,1,2].map(e=>lerp(o.nor[i*3+e],fn[k][e]/h,t)),l=Math.hypot(...n)||1;for(let e=0;e<3;e++){o.pos[i*3+e]=wp[k][e];o.nor[i*3+e]=n[e]/l}}
+// depth of the skin under a front-view point
+const zAt=(x,y)=>{let best=-1;const qx=mx(x),qy=my(y);for(const f of F){const [a,b,c]=f.map(P);if(a[2]<.02||Math.abs(a[0]-qx)>.02||Math.abs(a[1]-qy)>.02)continue;const d=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]);if(Math.abs(d)<1e-12)continue;const l0=((b[1]-c[1])*(qx-c[0])+(c[0]-b[0])*(qy-c[1]))/d,l1=((c[1]-a[1])*(qx-c[0])+(a[0]-c[0])*(qy-c[1]))/d,l2=1-l0-l1;if(l0>=-1e-6&&l1>=-1e-6&&l2>=-1e-6)best=Math.max(best,l0*a[2]+l1*b[2]+l2*c[2])}return best};
+const mesh=()=>({pos:[],nor:[],col:[],bone:[],idx:[]}),srgb=c=>c.map(v=>Math.pow(Math.max(0,v)/255,2.2));
+let seed=5;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+// ---- eyebrows: soft raised shapes lying on the forehead, traced from the reference, with fine strands
+const brows=mesh(),bTop=spline([[188,424],[213,374],[253,330],[303,298],[355,283],[405,279],[455,282],[487,292],[505,312]]),bBot=spline([[188,426],[222,393],[265,365],[320,346],[400,339],[450,343],[497,348],[505,336]]);
+const vert=(m,x,y,lift,c,n=[0,0,1])=>{m.pos.push(mx(x),my(y),zAt(x,y)+lift);m.nor.push(...n);m.col.push(...srgb(c));m.bone.push(head);return m.bone.length-1};
+for(const s of [1,-1]){const S=x=>s>0?x:2*CX-x,NU=56,NV=10,start=brows.bone.length;
+ for(let i=0;i<=NU;i++){const x=lerp(188,505,i/NU),t=bTop(x),b=Math.max(t+1,bBot(x));for(let j=0;j<=NV;j++){const v=j/NV,edge=Math.sin(Math.PI*v),end=ss(465,505,x),soft=Math.max(1-ss(0,.38,Math.min(v,1-v)),end*.5);
+   const streak=.5+.5*Math.sin((x*.23+v*5)*1.7)*Math.sin(x*.11+v*9),c=[48+14*streak*(1-soft),28+9*streak*(1-soft),20+6*streak],skin=[150,92,62];
+   vert(brows,S(x),lerp(t,b,v),.0013+.0012*Math.pow(edge,.6),c.map((q,e)=>lerp(q,skin[e],soft*.62)),[0,(.5-v)*1.1,1])}}
+ for(let i=0;i<NU;i++)for(let j=0;j<NV;j++){const a=start+i*(NV+1)+j,b=a+NV+1;brows.idx.push(a,b,a+1,a+1,b,b+1)}
+ for(let h=0;h<90;h++){const u=rnd(),x=lerp(200,500,u),t=bTop(x),b=bBot(x),y=lerp(t+2,b-2,rnd()),ang=x>440?lerp(1.25,.45,(505-x)/65):lerp(-.55,.3,(x-188)/252),len=10+rnd()*8,dx=-Math.cos(ang)*len,dy=-Math.sin(ang)*len*(x>440?1:.6),w=.9+.7*rnd(),shade=rnd();
+  const c=[44+14*shade,26+8*shade,19+5*shade],nx=-dy/len,ny=dx/len,q=[[x+nx*w,y+ny*w],[x-nx*w,y-ny*w],[x+dx,y+dy]].map(([px,py])=>vert(brows,S(px),py,.00145,c));brows.idx.push(...q)}}
+// ---- side locks: drop the blunt ones and grow tapered S-curved locks along the traced paths
+const dark=f=>{const u=f.reduce((s,i)=>s+o.uv[i*2],0)/3,v=f.reduce((s,i)=>s+o.uv[i*2+1],0)/3,c=at(base,u,v);return !isSkin(c)&&.3*c[0]+.59*c[1]+.11*c[2]<165};
+const gone=[],keepF=[];for(const f of F){const p=[0,1,2].map(e=>f.reduce((s,i)=>s+o.pos[i*3+e],0)/3),x=X(p[0]),y=Y(p[1]),side=Math.min(x,2*CX-x);
+ // only the old blunt tips that hang free below the ear are removed; anything lying on the head stays
+ const free=y>835&&y<1270&&side<(y<1000?175:260)&&p[2]>-.012&&(dark(f)||(y>950&&side<140));(p[1]>.70&&free?gone:keepF).push(f)}
+// clear the torn scraps left beside the ears
+{const par=[...Array(W)].map((_,i)=>i),fd=i=>{while(par[i]!==i){par[i]=par[par[i]];i=par[i]}return i};for(const f of keepF){const r=f.map(i=>fd(wid[i]));par[r[1]]=r[0];par[fd(r[2])]=r[0]}
+ const size=new Map();for(const f of keepF){const r=fd(wid[f[0]]);size.set(r,(size.get(r)||0)+1)}const before=keepF.length;for(let i=keepF.length-1;i>=0;i--)if(size.get(fd(wid[keepF[i][0]]))<250&&keepF[i].some(v=>Math.abs(o.pos[v*3])>.05))keepF.splice(i,1);console.log('scraps',before-keepF.length)}
+o.idx=keepF.flat();console.log('removed lock tris',gone.length);
+const paths=[[[100,450],[92,505],[86,575],[68,650],[46,734],[26,810],[20,887],[33,945],[60,990],[94,1035],[116,1080],[122,1126],[110,1170],[88,1210],[54,1238]],
+ [[1150,450],[1150,520],[1169,632],[1189,708],[1208,785],[1226,861],[1225,927],[1207,983],[1176,1029],[1146,1075],[1128,1126],[1130,1167],[1148,1208],[1190,1240]]];
+const depth=y=>y<560?.028:y<800?lerp(.028,.022,(y-560)/240):lerp(.022,.03,Math.min(1,(y-800)/300));
+const locks=mesh(),catmull=(P,t)=>{const n=P.length-1,i=Math.min(n-1,Math.floor(t*n)),u=t*n-i,p=k=>P[Math.min(n,Math.max(0,k))];return[0,1].map(e=>{const a=p(i-1)[e],b=p(i)[e],c=p(i+1)[e],d=p(i+2)[e];return .5*(2*b+(c-a)*u+(2*a-5*b+4*c-d)*u*u+(3*b-a-3*c+d)*u*u*u)})};
+const strand=(P,width,off,tone,zoff,from=0)=>{const NS=70,R=8,start=locks.bone.length;for(let i=0;i<=NS;i++){const t=from+(1-from)*i/NS,c=catmull(P,t),d=catmull(P,Math.min(1,t+.01)),b=catmull(P,Math.max(0,t-.01)),tx=d[0]-b[0],ty=d[1]-b[1],l=Math.hypot(tx,ty)||1,nx=-ty/l,ny=tx/l;
+  const w=width*Math.pow(1-i/NS,.75)*(.82+.18*Math.sin(t*17+off))*ss(0,.06,i/NS+.02)+.6,oo=off*Math.sin(Math.PI*Math.min(1,(i/NS)*1.1));
+  for(let r=0;r<R;r++){const a=r/R*2*Math.PI,ca=Math.cos(a),sa=Math.sin(a),px=c[0]+nx*(ca*w/2+oo),py=c[1]+ny*(ca*w/2+oo),streak=.5+.5*Math.sin(a*3+t*9+off);
+   locks.pos.push(mx(px),my(py),depth(c[1])+zoff+sa*w*.62/K);const nn=[nx*ca,-ny*ca,sa*1.4],h=Math.hypot(...nn);locks.nor.push(...nn.map(v=>v/h));locks.col.push(...srgb([(42+26*streak)*tone,(22+13*streak)*tone,(13+7*streak)*tone]));locks.bone.push(head)}}
+ for(let i=0;i<NS;i++)for(let r=0;r<R;r++){const a=start+i*R+r,b=start+i*R+(r+1)%R;locks.idx.push(a,b,a+R,b,b+R,a+R)}};
+// fuller hair down both sides, in front of the ears
+for(const P of [[[150,300],[100,420],[80,560],[66,690],[46,790],[22,880]],[[1105,300],[1156,420],[1180,560],[1194,690],[1212,790],[1234,880]]]){strand(P,80,0,.92,.011);strand(P,32,24,1.05,.013,.1);strand(P,24,-24,.8,.01,.05)}
+for(const P of paths){strand(P,50,0,1,0);strand(P,24,14,.85,-.0025);strand(P,18,-11,1.15,.002);strand(P,5,22,1.1,0,.3)}
+fs.writeFileSync('bake-look.json',JSON.stringify({...o,brows,locks}));console.log('brow verts',brows.bone.length,'lock verts',locks.bone.length);

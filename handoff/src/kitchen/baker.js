@@ -22,7 +22,7 @@ export function createBaker(scene,calm){
  async function load(){
   try{
    const gltf=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL('assets/baker/baker.glb',document.baseURI).href);
-   const g=gltf.scene;let mesh,nails,mouth,cavity;g.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;if(o.material.name==='nails')nails=o;else if(o.material.name==='mouth')mouth=o;else if(o.material.name==='cavity')cavity=o;else mesh=o});
+   const g=gltf.scene;let mesh,nails,mouth,cavity;g.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;if(o.material.name==='nails')nails=o;else if(o.material.name==='mouth')mouth=o;else if(o.material.name==='cavity')cavity=o;else if(o.material.name==='baker')mesh=o});
    const here=new Group();here.add(g);const poser=new Poser(g,mesh),life=restoreEyes(g.userData.eyes,g,poser.b.Head);life.squintTo=.05;
    const pad=makePad(),pen=makePen(GRIPS.pen.r),eraser=makeEraser(),tablet=makeTablet(),stand=makeCounter();
    for(const m of [...stand.children])if(m.geometry?.type==='BoxGeometry')stand.remove(m);// the kitchen has the counter; keep only the tablet's foot
