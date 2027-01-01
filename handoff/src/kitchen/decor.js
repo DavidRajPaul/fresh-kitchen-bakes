@@ -30,7 +30,7 @@ function glaze(colour,band){const key=colour+(band||'');if(glazes.has(key))retur
  const m=new T.MeshPhysicalMaterial({...t,color:0xffffff,roughness:.8,clearcoat:.8,clearcoatRoughness:.15});glazes.set(key,m);return m}
 
 const cork=()=>cork.m||=new T.MeshStandardMaterial({...maps(128,(c,h,q,S)=>{c.fillStyle='#b78652';c.fillRect(0,0,S,S);for(const [col,n] of [['#8c5f36',260],['#d6ab74',220],['#6d4526',70]])speckle(c,S,n,col,2.2);speckle(h,S,300,'#3a3a3a',2);speckle(h,S,200,'#c8c8c8',1.6);q.fillStyle=grey(220);q.fillRect(0,0,S,S)},2,1,2.4),roughness:1});
-const glass=()=>glass.m||=new T.MeshPhysicalMaterial({color:0xeef7f4,roughness:.03,metalness:0,transparent:true,opacity:.2,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:2.4,specularIntensity:1,depthWrite:false});
+const glass=()=>glass.m||=new T.MeshPhysicalMaterial({color:0xcfe6df,emissive:0x4a5f5a,emissiveIntensity:.25,roughness:.32,metalness:0,transparent:true,opacity:.46,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:1.8,specularIntensity:1,depthWrite:false});
 const flat=(color,o={})=>new T.MeshStandardMaterial({color,roughness:.7,...o});
 // a turned shape from [radius,height] points, smoothed into a curve
 const turned=(points,seg=56)=>new T.LatheGeometry(new T.SplineCurve(points.map(p=>new T.Vector2(...p))).getPoints(points.length*6).map(p=>(p.x=Math.max(0,p.x),p)),seg);
@@ -75,7 +75,7 @@ export function decor(scene){
 
  // old-fashioned milk bottle, with a cloth cap tied on
  function bottle(x,y,z,text='MILK'){const g=new T.Group();
-  at(g,turned([[0,.006],[.052,.006],[.056,.03],[.056,.165],[.046,.205],[.025,.238],[0,.24]],40),flat('#fffaf0',{roughness:.35}));
+  at(g,turned([[0,.006],[.052,.006],[.056,.03],[.056,.165],[.046,.205],[.027,.244],[.023,.27],[0,.272]],40),flat('#fffaf0',{roughness:.35}));
   const shell=at(g,turned([[0,0],[.056,0],[.063,.012],[.063,.17],[.052,.214],[.031,.248],[.029,.286],[.034,.298]]),glass());shell.renderOrder=3;
   const cap=new T.CylinderGeometry(.036,.047,.034,40,3,true),a=cap.attributes.position;for(let i=0;i<a.count;i++){const low=.5-a.getY(i)/.034,t=Math.atan2(a.getX(i),a.getZ(i)),k=1+Math.sin(t*11)*.12*low;a.setX(i,a.getX(i)*k);a.setZ(i,a.getZ(i)*k)}cap.computeVertexNormals();
   const cloth=flat('#c8603f',{roughness:.95,side:T.DoubleSide});at(g,cap,cloth,0,.291);at(g,turned([[0,.316],[.022,.314],[.036,.308],[0,.306]],32),cloth);
