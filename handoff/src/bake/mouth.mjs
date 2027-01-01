@@ -53,7 +53,13 @@ const lerp=(a,b,f)=>a.map((c,e)=>c+(b[e]-c)*f),hide=t=>{const x=mx(CX+t*228);ret
 grid(48,16,(t,v)=>{const x=mx(CX+t*228),pad=5*(1-t**8),yt=top(t)-pad,yb=bot(t)+pad,z=zl(x)-.0012-.0065*Math.sin(Math.PI*Math.min(.95,Math.max(.05,v)))**.6;
  let col=lerp([44,10,8],[30,6,6],Math.sin(Math.PI*v));const tongue=ss(.5,.86,v)*(1-ss(.25,.85,Math.abs(t)));col=lerp(col,lerp([112,44,46],[150,80,82],ss(.7,.95,v)),tongue);
  return{rest:hide(t),open:[x,my(yt+(yb-yt)*v),z],col}});
-grid(48,5,(u,v)=>{const t=u*.84,x=mx(CX+t*228),yt=top(t)-6,h=(53-26*t*t)*(1-.05*Math.abs(Math.sin(t*13)))*(1-ss(.74,.84,Math.abs(t))*.7),z=zl(x)-.001-.0012*v*v;
- return{rest:hide(t),open:[x,my(yt+h*v),z],col:lerp(lerp([150,128,116],[222,214,204],ss(0,.4,v)),[200,188,178],ss(.8,1,v)+ss(.6,1,Math.abs(u))*.35)}});
+grid(120,5,(u,v)=>{const t=u*.84,x=mx(CX+t*228),yt=top(t)-6,h=(53-26*t*t)*(1-.05*Math.abs(Math.sin(t*13)))*(1-ss(.74,.84,Math.abs(t))*.7);
+ const f=(u+1)/2*8,k=Math.min(7,Math.floor(f)),fr=f-k,gap=1-ss(.02,.16,Math.min(fr,1-fr)),bite=1-ss(.45,.9,Math.abs(u))*.45,gum=ss(0,.6,v);
+ const z=zl(x)-.001-.0012*v*v-.0009*gap;
+ const shade=(1-.2*gap)*bite*(1-.22*gum)*(1-.04*Math.sin(k*2.3));
+ return{rest:hide(t),open:[x,my(yt+h*v),z],col:[224*shade,213*shade,196*shade]}});
+// laugh creases at the corners of the smile: they sit flat at rest and open up when she laughs
+for(const s of [1,-1])grid(8,1,(t,v)=>{const u=(t+1)/2,x0=mx(CX+s*.98*228),y0=my(line(s*.98)),x=x0+s*.016*u,y=y0-.009*u-.004*Math.sin(Math.PI*u),dy=(v-.5)*.0009*(1-.6*u);
+ return{rest:[x0,y0,zl(x0)-.003],open:[x,y+dy,zl(x)+.0006],col:[132,78,62]}});
 Object.assign(o,{pos:V.flatMap(v=>v.p),nor:V.flatMap(v=>v.n),uv:V.flatMap(v=>v.uv),J:V.flatMap(v=>v.J),W:V.flatMap(v=>v.W),mpos:V.flatMap(v=>v.m),mnor:V.flatMap(v=>v.mn),idx:F.flat(),tint,laugh:L,mouth:M});
 fs.writeFileSync('bake-new.json',JSON.stringify(o));console.log('verts',V.length,'tris',F.length);

@@ -71,10 +71,10 @@ class Eye{
   this.group.traverse(o=>o.frustumCulled=false);this.update(0,0,0,0);
  }
  // k 0..1: wider lids, larger pupils, brighter eyes; brow moves the skin patch with the forehead
- excite(k,brow,field,big=k){this.wide=k;k=big;const R=SHAPE.ball.r;setCap(this.pupil,SHAPE.pupil*.97/R*(1+.22*k));setCap(this.glint,.0019/R*(1+.32*k));this.spark.visible=k>.05;setCap(this.spark,.00115/R*max(.05,k));this.rim0||=this.rim.map(r=>[...r.p]);this.rimD||=this.rim0.map(q=>field(...q));this.rim.forEach((r,i)=>{for(let e=0;e<3;e++)r.p[e]=this.rim0[i][e]+brow*this.rimD[i][e]})}
+ excite(k,brow,field,big=k){this.wide=k;k=big;const R=SHAPE.ball.r;setCap(this.pupil,SHAPE.pupil*.97/R*(1+.22*k));setCap(this.glint,.0019/R*(1+.32*k));this.spark.visible=false;setCap(this.spark,.00115/R*max(.05,k));this.rim0||=this.rim.map(r=>[...r.p]);this.rimD||=this.rim0.map(q=>field(...q));this.rim.forEach((r,i)=>{for(let e=0;e<3;e++)r.p[e]=this.rim0[i][e]+brow*this.rimD[i][e]})}
  // lid margin in (u,y); th: 0 outer corner, PI/2 top, PI inner corner
  margin(th,b,sq,lift){const O=SHAPE.open,x=cos(th),s=sin(th),m=(x+1)/2,u=lerp(O.inner[0],O.outer[0],m),base=lerp(O.inner[1],O.outer[1],m);
-  const lowH=-O.low*pow(abs(s),O.pl)*(1-.1*x),low=lowH*(1-.74*sq)+(.0012*b*abs(s)),upH=O.up*pow(abs(s),O.pu)*(1+O.skew*x)*(1-.10*sq)*(1+.19*this.wide)+lift*abs(s);
+  const lowH=-O.low*pow(abs(s),O.pl)*(1-.1*x)*(1+.3*x),low=lowH*(1-.74*sq)+(.0012*b*abs(s)),upH=O.up*pow(abs(s),O.pu)*(1+O.skew*x)*(1-.10*sq)*(1+.19*this.wide)+lift*abs(s);
   // closed eyes follow their own curve, dipping in the middle
   const C=SHAPE.shut,shut=lerp(C.inner,C.outer,m)-C.dip*sin(PI*m);
   return [u,lerp(base+(s>=0?upH:low),shut-(s<0?.0002*abs(s):0),b)]}
