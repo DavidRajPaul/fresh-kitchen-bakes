@@ -1,11 +1,11 @@
-import fs from 'fs';import sharp from 'sharp';import {Document,NodeIO} from '@gltf-transform/core';import {ALL_EXTENSIONS,EXTTextureWebP} from '@gltf-transform/extensions';import {meshopt} from '@gltf-transform/functions';import {MeshoptSimplifier,MeshoptEncoder,MeshoptDecoder} from 'meshoptimizer';
+import fs from 'fs';import sharp from 'sharp';import {Document,NodeIO} from '@gltf-transform/core';import {ALL_EXTENSIONS,EXTTextureWebP,KHRMaterialsUnlit} from '@gltf-transform/extensions';import {meshopt} from '@gltf-transform/functions';import {MeshoptSimplifier,MeshoptEncoder,MeshoptDecoder} from 'meshoptimizer';
 await Promise.all([MeshoptSimplifier.ready,MeshoptEncoder.ready,MeshoptDecoder.ready]);
 const o=JSON.parse(fs.readFileSync('bake-new.json')),TARGET=+process.argv[2]||52000,out=process.argv[3]||'baker.glb',n=o.pos.length/3,pos=new Float32Array(o.pos),nor=new Float32Array(o.nor),uv=new Float32Array(o.uv),head=o.bones.findIndex(b=>/Head$/.test(b.name));
 // attributes that must survive: shading normal and texture position; hidden body parts (below the counter) may be simplified hard
 const at=new Float32Array(n*5),lock=new Uint8Array(n);let L=0;for(let i=0;i<n;i++){const [x,y,z]=[pos[i*3],pos[i*3+1],pos[i*3+2]];at.set([nor[i*3],nor[i*3+1],nor[i*3+2],uv[i*2],uv[i*2+1]],i*5);
  for(const s of [-1,1]){const a=(s*x-.0378)/.0238,b=(y-.8424)/.0160;if(z>.01&&a*a+b*b<1.02)lock[i]=1}
  if(z>.05&&Math.abs(x+.002)<.034&&y>.774&&y<.805)lock[i]=2;if(lock[i])L++}
-for(let i=0;i<n;i++){const X=628.5+pos[i*3]*6859,Y=594+(.8417-pos[i*3+1])*6859;lock[i]=pos[i*3+2]>.04&&Math.abs(X-628.5)<265&&Y>915&&Y<1150?1:lock[i]===1?1:0}
+for(let i=0;i<n;i++){const X=628.5+pos[i*3]*6859,Y=594+(.8417-pos[i*3+1])*6859;lock[i]=pos[i*3+2]>.04&&Math.abs(X-628.5)<295&&Y>895&&Y<1185?1:lock[i]===1?1:0}
 const idx=new Uint32Array(o.idx),face=[],legs=[],rest=[];for(let i=0;i<idx.length;i+=3){const c=[0,1,2].reduce((s,k)=>{const v=idx[i+k];return[s[0]+pos[v*3]/3,s[1]+pos[v*3+1]/3,s[2]+pos[v*3+2]/3]},[0,0,0]);(c[1]>.745&&c[2]>.0?face:c[1]<.40?legs:rest).push(idx[i],idx[i+1],idx[i+2])}
 const S=(ix,k,err)=>{const [r,e]=MeshoptSimplifier.simplifyWithAttributes(new Uint32Array(ix),pos,3,at,5,[.35,.35,.35,.6,.6],lock,Math.floor(ix.length*k/3)*3,err,['LockBorder']);console.log(ix.length/3,'->',r.length/3,e.toFixed(5));return r};
 const tri=[...S(face,+process.argv[4]||.55,.004),...S(rest,+process.argv[5]||.6,.004),...S(legs,.2,.02)];
@@ -20,7 +20,8 @@ const prim=(p,nr,ix,j,w,mt,mp,mn,lp,ln)=>{const z=new Float32Array(p.length),t2=
 const body=prim(pick(pos,3),pick(nor,3),ni,J,W,m,pick(o.mpos,3),pick(o.mnor,3),pick(o.laugh.pos,3),pick(o.laugh.nor,3)).setAttribute('TEXCOORD_0',acc(pick(uv,2),'VEC2')).setAttribute('COLOR_0',acc(pick(o.tint,3),'VEC3'));
 const N=o.nail,k=N.bone.length,nj=new Uint8Array(k*4),nw=new Float32Array(k*4);N.bone.forEach((b,i)=>{nj[i*4]=b;nw[i*4]=1});const nails=prim(new Float32Array(N.pos),new Float32Array(N.nor),N.idx,nj,nw,nm,new Float32Array(N.mpos),new Float32Array(N.mnor)).setAttribute('COLOR_0',acc(new Float32Array(N.col),'VEC3'));
 const M=o.mouth,q=M.bone.length,mj=new Uint8Array(q*4),mw=new Float32Array(q*4);M.bone.forEach((b,i)=>{mj[i*4]=b;mw[i*4]=1});const mm=d.createMaterial('mouth').setRoughnessFactor(.5).setMetallicFactor(0).setDoubleSided(true),mouth=prim(new Float32Array(M.pos),new Float32Array(M.nor),M.idx,mj,mw,mm,new Float32Array(q*3),new Float32Array(q*3),new Float32Array(M.mpos),new Float32Array(M.mnor)).setAttribute('COLOR_0',acc(new Float32Array(M.col),'VEC3'));
-const sc=d.createScene('Scene').addChild(arm);for(const [a,b] of [['Baker',body],['Nails',nails],['Mouth',mouth]])arm.addChild(d.createNode(a).setMesh(d.createMesh(a).addPrimitive(b)).setSkin(skin));
+const C=o.cavity,cn=C.bone.length,cj=new Uint8Array(cn*4),cw=new Float32Array(cn*4);C.bone.forEach((b,i)=>{cj[i*4]=b;cw[i*4]=1});const flat=new Float32Array(cn*3).map((_,i)=>i%3===2?1:0),cm=d.createMaterial('cavity').setDoubleSided(true).setExtension('KHR_materials_unlit',d.createExtension(KHRMaterialsUnlit).createUnlit()),cavity=prim(new Float32Array(C.pos),flat,C.idx,cj,cw,cm,new Float32Array(cn*3),new Float32Array(cn*3),new Float32Array(C.mpos),new Float32Array(cn*3)).setAttribute('COLOR_0',acc(new Float32Array(C.col),'VEC3'));
+const sc=d.createScene('Scene').addChild(arm);for(const [a,b] of [['Baker',body],['Nails',nails],['Mouth',mouth],['Cavity',cavity]])arm.addChild(d.createNode(a).setMesh(d.createMesh(a).addPrimitive(b)).setSkin(skin));
 // eye rims travel as scene extras
 sc.setExtras({eyes:o.eyes.map(e=>({sgn:e.sgn,rim:e.rim.map(r=>r.map(v=>+v.toPrecision(9)))}))});
 console.log('verts',keep.length,'tris',tri.length/3);
