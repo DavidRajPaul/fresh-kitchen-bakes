@@ -1,0 +1,1 @@
+async function n(t){const a=await window.kitchenReady,r=a.baker;return{canvas:t,get lost(){return!1},director:r.director,restart(e){r.call(e,window.kitchenArrive||0)},render(e){r.say(e)},frame(e){a.peek(e==="peek"?t:null)},pause(){},dispose(){}}}export{n as createStage};

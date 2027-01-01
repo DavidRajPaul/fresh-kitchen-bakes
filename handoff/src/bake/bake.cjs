@@ -1,0 +1,1 @@
+require('./shot.cjs')(__dirname,async(p)=>{const j=await p.evaluate(()=>bake('new.glb'));require('fs').writeFileSync('bake.json',j);const o=JSON.parse(j);console.log(o.pos.length/3,o.idx.length/3,o.eyes.map(e=>e.rim.length),o.nail.bone.length)});
