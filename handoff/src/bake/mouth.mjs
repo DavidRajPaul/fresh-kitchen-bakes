@@ -7,17 +7,18 @@ const T=x=>(X(x)-CX)/228,line=t=>1005-45*t*t-15*t**4,top=t=>975-30*t**4,bot=t=>9
 const spline=P=>{const n=P.length,h=[],d=[],m=[];for(let i=0;i<n-1;i++){h[i]=P[i+1][0]-P[i][0];d[i]=(P[i+1][1]-P[i][1])/h[i]}m[0]=d[0];m[n-1]=d[n-2];for(let i=1;i<n-1;i++)m[i]=d[i-1]*d[i]<=0?0:2/(1/d[i-1]+1/d[i]);
  return x=>{if(x<=P[0][0])return P[0][1];if(x>=P[n-1][0])return P[n-1][1];let i=0;while(x>P[i+1][0])i++;const u=(x-P[i][0])/h[i],u2=u*u,u3=u2*u;return P[i][1]*(2*u3-3*u2+1)+h[i]*m[i]*(u3-2*u2+u)+P[i+1][1]*(-2*u3+3*u2)+h[i]*m[i+1]*(u3-u2)}};
 const refU=spline([[378,942],[430,958],[497,967],[563,975],[623,980],[680,977],[747,972],[807,958],[868,943]]);
-const refL=spline([[378,942],[397,962],[430,997],[470,1040],[513,1073],[563,1095],[630,1107],[697,1098],[747,1070],[797,1027],[830,990],[853,962],[868,943]]);
+const refL=spline([[378,942],[397,956],[430,994],[470,1040],[513,1073],[563,1095],[630,1107],[697,1098],[747,1070],[797,1027],[830,988],[853,958],[868,943]]);
 const cornerX=(Xp,t)=>(t<0?-21:11)*ss(.4,1,Math.abs(t));
 const creases=[[[374,915],[363,941],[369,969]],[[872,915],[883,941],[877,969]]];
 const creaseDist=(x,y)=>{let best=[1e9,0];for(const c of creases)for(let i=0;i<=24;i++){const u=i/24,q=[0,1].map(e=>(1-u)*(1-u)*c[0][e]+2*u*(1-u)*c[1][e]+u*u*c[2][e]),d=Math.hypot(x-q[0],y-q[1]);if(d<best[0])best=[d,u]}return best};
+const dimples=[[352,958],[893,958]];
 const V=[];for(let i=0;i<o.pos.length/3;i++)V.push({p:o.pos.slice(i*3,i*3+3),n:o.nor.slice(i*3,i*3+3),uv:o.uv.slice(i*2,i*2+2),J:o.J.slice(i*4,i*4+4),W:o.W.slice(i*4,i*4+4),m:o.mpos.slice(i*3,i*3+3),mn:o.mnor?o.mnor.slice(i*3,i*3+3):[0,0,0],side:0});
 let F=[];for(let i=0;i<o.idx.length;i+=3)F.push([o.idx[i],o.idx[i+1],o.idx[i+2]]);
 const inBox=p=>p[2]>.04&&Math.abs(X(p[0])-CX)<330&&Y(p[1])>860&&Y(p[1])<1250;
 const mix=(a,b,f)=>{const A=V[a],B=V[b],l=(u,v)=>u.map((c,i)=>c+(v[i]-c)*f),near=f<.5?A:B,n=l(A.n,B.n),h=Math.hypot(...n)||1;V.push({p:l(A.p,B.p),n:n.map(c=>c/h),uv:l(A.uv,B.uv),J:[...near.J],W:[...near.W],m:l(A.m,B.m),mn:l(A.mn,B.mn),side:0});return V.length-1};
 // 1: finer triangles around the mouth (no cracks: every triangle on a split edge is split too)
 for(let it=0;it<7;it++){const mid=new Map(),key=(a,b)=>a<b?a+'_'+b:b+'_'+a;
- for(const f of F)for(let e=0;e<3;e++){const a=f[e],b=f[(e+1)%3],k=key(a,b);if(mid.has(k))continue;const P=V[a].p,Q=V[b].p,c=P.map((v,i)=>(v+Q[i])/2);if(inBox(c)&&Math.hypot(P[0]-Q[0],P[1]-Q[1],P[2]-Q[2])>(c[2]>.04&&(creaseDist(X(c[0]),Y(c[1]))[0]<34||(Math.abs(Y(c[1])-line(T(c[0])))<16&&Math.abs(T(c[0]))<1.12))?.0015:.0036))mid.set(k,mix(a,b,.5))}
+ for(const f of F)for(let e=0;e<3;e++){const a=f[e],b=f[(e+1)%3],k=key(a,b);if(mid.has(k))continue;const P=V[a].p,Q=V[b].p,c=P.map((v,i)=>(v+Q[i])/2);if(inBox(c)&&Math.hypot(P[0]-Q[0],P[1]-Q[1],P[2]-Q[2])>(c[2]>.04&&(creaseDist(X(c[0]),Y(c[1]))[0]<34||dimples.some(q=>Math.hypot(X(c[0])-q[0],Y(c[1])-q[1])<30)||(Math.abs(X(c[0])-CX)<150&&Y(c[1])>1000&&Y(c[1])<1070)||(Math.abs(Y(c[1])-line(T(c[0])))<16&&Math.abs(T(c[0]))<1.12))?.0015:.0036))mid.set(k,mix(a,b,.5))}
  if(!mid.size)break;const out=[];
  for(const f of F){const m=[0,1,2].map(e=>mid.get(key(f[e],f[(e+1)%3]))),n=m.filter(v=>v!==undefined).length;
   if(!n)out.push(f);else if(n===3){const [a,b,c]=f,[ab,bc,ca]=m;out.push([a,ab,ca],[ab,b,bc],[ca,bc,c],[ab,bc,ca])}
@@ -45,11 +46,12 @@ const move=V.map((v,i)=>{const [x,y,z]=v.p;if(z<.03)return[0,0,0];const t=T(x),X
  else{const a=Math.max(0,d),w=1-ss(55,275,a),far=ss(0,130,a),lip=(refL(Xo)-line(lipT))*fade,jaw=100*Math.max(0,1-(t/1.4)**2);if(Math.abs(t)<1.45){dy=(lip*(1-far)+jaw*far)*w;dz=-.0012*Math.min(1,Math.max(0,dy)/100)}
   const chin=62*ss(30,170,a)*(1-ss(330,430,a))*Math.max(0,1-(t/1.35)**2);dy+=chin;dz-=.0009*Math.min(1,chin/62);
   // rounded lower lip: volume forward, fullest in the middle of the lip
-  dz+=.0034*Math.sin(Math.PI*Math.min(1,a/(ld*1.15)))*Math.max(0,1-t*t)}
+  dz+=.0052*Math.pow(Math.sin(Math.PI*Math.min(1,a/(ld*1.2))),.8)*Math.max(0,1-t*t)}
  // cheek lift: up and forward, kept clear of the eyes
- for(const s of [-1,1]){const w=Math.exp(-Math.pow((Xp-(CX+s*215))/112,2)-Math.pow((Yp-842)/92,2))*ss(690,765,Yp);dy-=15*w;dx+=s*3*w;dz+=.0032*w}
+ for(const s of [-1,1]){const w=Math.exp(-Math.pow((Xp-(CX+s*212))/108,2)-Math.pow((Yp-845)/90,2))*ss(690,765,Yp);dy-=24*w;dx+=s*6*w;dz+=.0058*w}
  // soft crease just outside each corner, with a little fullness beyond it
- {const [c,u]=creaseDist(Xp,Yp),e=Math.sin(Math.PI*(.08+.84*u)),outer=Math.abs(Xp+dx-623)>248?1:0;dz+=(-.0015*Math.exp(-Math.pow(c/9,2))+.0007*outer*Math.exp(-Math.pow((c-18)/13,2)))*e}
+ {const [c,u]=creaseDist(Xp,Yp),e=Math.sin(Math.PI*(.08+.84*u)),outer=Math.abs(Xp+dx-623)>248?1:0;dz+=(-.0015*Math.exp(-Math.pow(c/9,2))+.0015*outer*Math.exp(-Math.pow((c-19)/14,2)))*e}
+ for(const q of dimples)dz-=.0021*Math.exp(-Math.pow(Math.hypot(Xp-q[0],(Yp-q[1])*.8)/11,2));
  return[dx/K,-dy/K,dz]});
 // 4: shading for the open shape
 const normals=pos=>{const acc=new Map(),key=i=>V[i].p.map(c=>Math.round(c*2e5)).join()+':'+V[i].side;
@@ -65,6 +67,14 @@ V.forEach((v,i)=>{if(region(v)>0){const q=soft(i),h=Math.hypot(...q)||1;v.n=q.ma
 const L={pos:[],nor:[]};V.forEach((v,i)=>{const moved=Math.hypot(...move[i])>1e-6,a=n0(i),b=n1(i);L.pos.push(...move[i]);L.nor.push(...delta(i))});
 // lips: a soft rose tint over the painted ones
 const tint=V.flatMap(v=>{const t=T(v.p[0]),d=Y(v.p[1])-line(t),up=v.side?v.side<0:d<0;let k=0;if(v.p[2]>.04&&Math.abs(t)<1){const depth=up?34*(1-Math.abs(t)**2.4)+2:56*(1-Math.abs(t)**2.2)+2;k=(1-ss(depth*.7,depth*1.25,Math.abs(d)))*(1-ss(.85,1,Math.abs(t)))*(up?.8:1)}return[1-.02*k,1-.27*k,1-.22*k]});
+// colour that only arrives with the laugh: soft corner shading, dimples, cheek blush, coral lower lip and its highlight
+L.col=V.flatMap((v,i)=>{const base=tint.slice(i*3,i*3+3);if(v.p[2]<.04)return[0,0,0];const Xp=X(v.p[0]+move[i][0]),Yp=Y(v.p[1]+move[i][1]);let m=[1,1,1];const blend=(c,w)=>{m=m.map((q,e)=>q*(1+(c[e]-1)*w))},g=(x,y,sx,sy)=>Math.exp(-Math.pow((Xp-x)/sx,2)-Math.pow((Yp-y)/sy,2));
+ for(const [x,y] of [[382,944],[864,944]])blend([.74,.62,.6],g(x,y,24,17));
+ for(const q of dimples)blend([.86,.79,.77],g(q[0],q[1],10,13));
+ for(const s of [-1,1])blend([1.03,.9,.9],g(CX+s*225,838,90,70));
+ const t=T(v.p[0]),d=Y(v.p[1])-line(t),low=v.side?v.side>0:d>=0;
+ if(low&&Math.abs(t)<1){const ld=56*(1-Math.abs(t)**2.2)+2,k=(1-ss(ld*.75,ld*1.3,Math.abs(d)))*(1-ss(.75,1,Math.abs(t)));blend([.99,.95,1.16],k);blend([1.34,1.26,1.24],(1-ss(3,20,Math.abs(d)))*(1-ss(.6,.95,Math.abs(t))));blend([1.22,1.3,1.42],k*g(652,1123,62,11));blend([1.12,1.16,1.22],k*g(575,1117,22,9))}
+ return base.map((c,e)=>c*(m[e]-1))});
 // 5: inside of the mouth
 const pts=slit.map(i=>V[i].p);const fit=(()=>{const A=[[0,0,0,0],[0,0,0,0],[0,0,0,0]];for(const [x,,z] of pts){const r=[1,x*40,(x*40)**2];for(let i=0;i<3;i++){for(let j=0;j<3;j++)A[i][j]+=r[i]*r[j];A[i][3]+=r[i]*z}}for(let c=0;c<3;c++)for(let r=0;r<3;r++)if(r!==c){const f=A[r][c]/A[c][c];for(let k=c;k<4;k++)A[r][k]-=f*A[c][k]}return A.map((r,i)=>r[3]/r[i])})();
 const zl=x=>fit[0]+fit[1]*x*40+fit[2]*(x*40)**2;
@@ -86,7 +96,7 @@ for(const t of cols){const U=at(upper,t),Lw=at(lower,t),span=t<0?-tL:tR,r=Math.m
   let col=lerp([34,9,8],[70,21,18],ss(.18,.7,v));
   const tongue=ss(yt-7,yt+9,Yp)*(1-ss(.48,.78,Math.abs(t)));col=lerp(col,lerp(lerp([128,48,46],[178,94,92],ss(yt+4,1100,Yp)),[205,128,124],.6*Math.exp(-Math.pow((X(open[0])-648)/55,2)-Math.pow((Yp-1082)/13,2))).map(c=>c*(1-.07*mid)),tongue);
   col=col.map(c=>c*(1-.3*(1-ss(.004,.3,v)))*(1-.5*ss(.45,1,r)));
-  col=lerp(col,[112,44,38],1-ss(0,.012,v));col=lerp(col,[150,68,60],ss(.975,1,v)*(1-.4*ss(.6,1,r)));
+  col=lerp(col,[104,42,32],ss(.74,1,r));col=lerp(col,[112,44,38],1-ss(0,.012,v));col=lerp(col,[150,68,60],ss(.975,1,v)*(1-.4*ss(.6,1,r)));
   C.pos.push(...rest);C.mpos.push(...open.map((c,e)=>c-rest[e]));C.col.push(...col.map(c=>Math.pow(c/255,2.2)));C.bone.push(head)}}
 for(let i=0;i<cols.length-1;i++)for(let j=0;j<rows.length-1;j++){const a=i*rows.length+j,b=a+rows.length;C.idx.push(a,b,a+1,a+1,b,b+1)}
 // upper teeth: one closed solid per crown, on the approved arch width
