@@ -26,39 +26,51 @@
  formBox.close=()=>{close()}
  formBox.addEventListener('close',()=>{root.classList.remove('cooking');kitchen?.cook(false);kitchen?.baker.rest();kitchen?.rest(false);follow();kitchen?.back(calm.matches?1:1200)})
 }
-// Phones: she starts large above the form, and as the form is scrolled up she shrinks into a round picture that stays on top.
+// Phones: she starts large above the form. Scrolling turns her into a chat head that can be dragged anywhere;
+// scrolling back to the top sends it home, where it grows into her again.
 {
- const small=matchMedia('(max-width:760px),(max-aspect-ratio:1/1)'),calm=matchMedia('(prefers-reduced-motion: reduce)')
- const shell=formBox.querySelector('.counter-shell'),scene=formBox.querySelector('.counter-scene'),scroller=formBox.querySelector('.counter-scroll')
- const dock=document.createElement('div'),round=document.createElement('canvas')
- dock.id='bakerDock';round.id='bakerAvatar';dock.setAttribute('aria-hidden','true');round.setAttribute('aria-hidden','true');round.width=round.height=360
- shell.append(dock,round)
- const ink=round.getContext('2d'),mix=(a,b,k)=>a+(b-a)*k,clamp=v=>Math.min(1,Math.max(0,v))
- let pad=null,view=null
- function place(){
+ const small=matchMedia('(max-width:760px),(max-aspect-ratio:1/1)'),calm=matchMedia('(prefers-reduced-motion: reduce)'),touch=matchMedia('(pointer:coarse)')
+ const scene=formBox.querySelector('.counter-scene'),scroller=formBox.querySelector('.counter-scroll'),form=formBox.querySelector('form')
+ const chat=document.createElement('div'),face=document.createElement('canvas')
+ chat.id='bakerHead';chat.setAttribute('aria-hidden','true');chat.append(face);formBox.querySelector('.counter-shell').append(chat)
+ const SIZE=122,EDGE=10,mix=(a,b,k)=>a+(b-a)*k,clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v))
+ const head={el:face,on:0}
+ let pad=null,parked=null,held=null,field=null,moved=false,shown=null,leaving=0,lag=1
+ function place(dt,view){
   const on=small.matches&&formBox.open&&document.documentElement.classList.contains('kitchen')
   formBox.toggleAttribute('data-avatar',on)
-  if(!on){if(pad!==null){scroller.style.paddingTop='';scroller.style.scrollPaddingTop='';pad=null}return}
-  const typing=formBox.hasAttribute('data-keyboard'),band=typing?84:124,size=typing?70:104,top=scene.offsetTop,high=typing?band:scene.offsetHeight
-  if(pad!==high){const was=pad;pad=high;scroller.style.paddingTop=high+'px';scroller.style.scrollPaddingTop=band+'px'
-   if(was!==null)scroller.scrollTop=Math.max(0,scroller.scrollTop+high-was)
-   const field=document.activeElement;if(typing&&formBox.contains(field)&&field.matches('input,textarea,select'))requestAnimationFrame(()=>(field.closest('label')||field).scrollIntoView({block:'nearest'}))}
-  let p=typing?1:clamp(scroller.scrollTop/Math.max(170,high-band));if(calm.matches)p=p>.5?1:0
-  const e=p*p*(3-2*p),cover=typing?band:Math.max(band,high-scroller.scrollTop)
-  dock.style.top=top+'px';dock.style.height=cover+'px';dock.style.opacity=clamp(p*2.5)
-  formBox.style.setProperty('--fold',p)
-  if(!view){round.style.opacity=0;return}
-  const box=formBox.getBoundingClientRect(),{cv,at}=view,on_=cv.getBoundingClientRect()
-  // the part of the kitchen she is in, closing in on her face and notepad as the circle forms
-  const span=mix(.86,.66,e),mid=mix(1.2,1.24,e),c=at(mid),side=at(mid-span/2).y-at(mid+span/2).y
-  const from={x:on_.left+c.x-box.left,y:on_.top+c.y-box.top,s:side},to={x:box.width/2,y:top+band/2,s:size}
-  const s=mix(from.s,to.s,e),x=mix(from.x,to.x,e),y=mix(from.y,to.y,e)
-  Object.assign(round.style,{width:s+'px',height:s+'px',transform:`translate(${x-s/2}px,${y-s/2}px)`,borderRadius:mix(18,50,clamp(p*1.6))+'%',opacity:calm.matches?p:clamp(p/.06)})
-  const k=cv.width/on_.width
-  ink.clearRect(0,0,360,360);ink.drawImage(cv,(c.x-side/2)*k,(c.y-side/2)*k,side*k,side*k,0,0,360,360)
+  if(!on){head.on=0;shown=null;chat.style.opacity=0;chat.style.pointerEvents='none';if(pad!==null){scroller.style.paddingTop='';pad=null}return}
+  const keys=formBox.hasAttribute('data-keyboard'),top=scene.offsetTop,high=keys?0:scene.offsetHeight
+  if(pad!==high){const was=pad;pad=high;scroller.style.paddingTop=high+'px';if(was!==null)scroller.scrollTop=Math.max(0,scroller.scrollTop+high-was)}
+  if(!view)return
+  const typing=!!field&&touch.matches,box=formBox.getBoundingClientRect(),{cv,at}=view,on_=cv.getBoundingClientRect()
+  let p=typing||keys?1:clamp(scroller.scrollTop/170);if(calm.matches)p=p>.5?1:0
+  lag+=(p-lag)*Math.min(1,dt*12);const e=lag*lag*(3-2*lag)
+  // where the head rests: where it was dragged to, otherwise the top corner
+  const rest=parked||{x:box.width-SIZE/2-EDGE,y:top+SIZE/2+8}
+  let to={x:rest.x,y:rest.y}
+  if(typing&&!held&&!moved){// the keyboard may hide the top of the page, so she sits just above the box being typed in
+   const label=(field.closest('label')||field).getBoundingClientRect();to={x:rest.x<box.width/2?SIZE/2+EDGE:box.width-SIZE/2-EDGE,y:label.top-box.top-SIZE/2-6}}
+  to.x=clamp(to.x,SIZE/2+4,box.width-SIZE/2-4);to.y=clamp(to.y,SIZE/2+4,box.height-SIZE/2-4)
+  // her place in the kitchen, the same framing as the head's own picture
+  const c=at(1.14),side=at(.634).y-at(1.647).y,from={x:on_.left+c.x-box.left,y:on_.top+c.y-box.top,s:side}
+  if(held)shown={...held,s:SIZE}
+  else{const want={x:mix(from.x,to.x,e),y:mix(from.y,to.y,e),s:mix(from.s,SIZE,e)},k=!shown||lag<.98?1:Math.min(1,dt*14);shown=shown?{x:mix(shown.x,want.x,k),y:mix(shown.y,want.y,k),s:mix(shown.s,want.s,k)}:want}
+  head.on=lag;const {x,y,s}=shown,ring=clamp(lag*1.6-.3)
+  Object.assign(chat.style,{width:s+'px',height:s+'px',transform:`translate(${x-s/2}px,${y-s/2}px)`,opacity:lag>.01?1:0,pointerEvents:lag>.9?'auto':'none',borderRadius:mix(24,50,clamp(lag*1.6))+'%',background:`rgba(246,214,170,${ring})`,boxShadow:`0 0 0 ${3*ring}px #fff4dc,0 ${8*ring}px ${22*ring}px rgba(15,4,2,${.55*ring})`})
  }
- window.kitchenReady.then(kitchen=>kitchen.avatar((cv,at)=>{view={cv,at};if(formBox.open)place()}))
- scroller.addEventListener('scroll',place,{passive:true});addEventListener('resize',place)
- new MutationObserver(()=>requestAnimationFrame(place)).observe(formBox,{attributes:true,attributeFilter:['open','data-keyboard']})
- formBox.addEventListener('close',()=>{view=null;place()})
+ // dragging: it follows the finger, then settles against the nearer side
+ let grab=null
+ chat.addEventListener('pointerdown',e=>{if(!shown)return;e.preventDefault();chat.setPointerCapture(e.pointerId);grab={dx:e.clientX-shown.x,dy:e.clientY-shown.y};held={x:shown.x,y:shown.y};chat.classList.add('held')})
+ chat.addEventListener('pointermove',e=>{if(!grab)return;const b=formBox.getBoundingClientRect();held={x:clamp(e.clientX-grab.dx,SIZE/2+4,b.width-SIZE/2-4),y:clamp(e.clientY-grab.dy,SIZE/2+4,b.height-SIZE/2-4)}})
+ const drop=()=>{if(!grab)return;const b=formBox.getBoundingClientRect();parked={x:held.x<b.width/2?SIZE/2+EDGE:b.width-SIZE/2-EDGE,y:held.y};grab=held=null;moved=true;chat.classList.remove('held')}
+ chat.addEventListener('pointerup',drop);chat.addEventListener('pointercancel',drop)
+ // a tap on the head must not close the keyboard
+ chat.addEventListener('mousedown',e=>e.preventDefault())
+ const typed=el=>el.matches('textarea,input:not([type=date]):not([type=hidden])')
+ form.addEventListener('focusin',e=>{clearTimeout(leaving);if(typed(e.target)){field=e.target;moved=false}else field=null})
+ form.addEventListener('focusout',()=>{clearTimeout(leaving);leaving=setTimeout(()=>{if(!form.contains(document.activeElement))field=null},250)})
+ window.kitchenReady.then(kitchen=>{kitchen.portrait(head);kitchen.avatar((dt,cv,at)=>{if(formBox.open)place(dt,{cv,at})})})
+ addEventListener('resize',()=>{if(parked&&formBox.open)parked.x=parked.x<formBox.clientWidth/2?SIZE/2+EDGE:formBox.clientWidth-SIZE/2-EDGE;place(0)})
+ formBox.addEventListener('close',()=>{field=parked=held=grab=null;lag=0;place(0)})
 }

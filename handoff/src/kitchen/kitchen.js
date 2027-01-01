@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
-import {createBaker} from './baker.js';
+import {createBaker,SIZE} from './baker.js';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 const R=(s=>()=>(s=(s*16807)%2147483647)/2147483647)(7);
 function tex(w,h,draw,rx=1,ry=1){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=8;return t}
@@ -209,10 +209,12 @@ window.startKitchen=async canvas=>{
  S.home=heroAt(0);const cam=new T.PerspectiveCamera(24,1,.1,30),cur=[...S.home],goal=[...S.home];let flight=null,still=false,size='',last=0;
  const small=matchMedia('(max-width:760px),(max-aspect-ratio:1/1)');
  const row=()=>small.matches?.37:.67,calm=matchMedia('(prefers-reduced-motion: reduce)'),baker=createBaker(scene,calm),fovFor=a=>Math.min(46,2*Math.atan(Math.tan(15*Math.PI/180)*Math.max(1,Math.pow(1.3/a,.6)))*180/Math.PI);
- let cooking=false,peek=null,hook=null;const spot=new T.Vector3();
+ let cooking=false,head=null,hook=null;const spot=new T.Vector3();
  const peekCam=new T.PerspectiveCamera(20,1,.1,20);peekCam.layers.set(1);
  const api={
-  baker,cook(v){cooking=v;size=''},peek(el){peek=el},
+  baker,cook(v){cooking=v;size=''},peek(){},
+  // `state` is {el, on}: the canvas of her chat head, and how far she has turned into it
+  portrait(state){head=state},
   // `fn` is called after each drawn frame, so a phone's round picture of her can be copied from it
   avatar(fn){hook=fn},
   // scroll position moves the camera from station to station
@@ -237,14 +239,16 @@ window.startKitchen=async canvas=>{
   cam.fov+=(fov-cam.fov)*Math.min(1,dt*3);cam.position.set(cur[0],cur[1],cur[2]);cam.lookAt(cur[3],cur[4],-.8);cam.updateProjectionMatrix();
   const s=now/1000;flames.forEach((f,i)=>f.scale.x=1+.18*Math.sin(s*9+i*2));motes.position.y=Math.sin(s*.25)*.08;motes.position.x=Math.sin(s*.11)*.15;if(!calm.matches)breathe(s);
   baker.step(now,dt,HOME);
-  // on a phone with the keyboard up, the small her above the field is drawn with the same renderer
-  if(peek&&peek.isConnected&&peek.clientWidth&&baker.info.loaded){const pw=peek.clientWidth,ph=peek.clientHeight,ratio=r.getPixelRatio();baker.group.traverse(o=>o.layers.enable(1));
-    const low=.5,top=1.01,need=Math.max(top-low,.44/(pw/ph)),d=need/2/Math.tan(10*Math.PI/180)*1.584;peekCam.aspect=pw/ph;peekCam.position.set(HOME.x,(low+need/2+.1)*1.584,HOME.z+d+.16);peekCam.lookAt(HOME.x,(low+need/2)*1.584,HOME.z+.16);peekCam.updateProjectionMatrix();
-    const back=scene.background;scene.background=null;r.setClearColor(0,0);r.setViewport(0,0,pw,ph);r.setScissor(0,0,pw,ph);r.setScissorTest(true);r.clear();r.render(scene,peekCam);
-    if(peek.width!==Math.round(pw*ratio)){peek.width=Math.round(pw*ratio);peek.height=Math.round(ph*ratio)}const g=peek.getContext('2d');g.clearRect(0,0,peek.width,peek.height);g.drawImage(canvas,0,canvas.height-peek.height,peek.width,peek.height,0,0,peek.width,peek.height);
-    scene.background=back;r.setScissorTest(false);r.setViewport(0,0,w,h)}
+  // on a phone she can leave the scene as a round "chat head": drawn on her own, without the counter, down to her hips
+  let away=false;
+  if(head&&head.on>.01&&baker.info.loaded){const side=180,ratio=r.getPixelRatio(),low=.4,top=1.04,need=top-low,d=need/2/Math.tan(10*Math.PI/180)*SIZE;
+    baker.group.visible=true;baker.group.traverse(o=>o.layers.enable(1));peekCam.position.set(HOME.x,(low+need/2+.08)*SIZE,HOME.z+d+.16);peekCam.lookAt(HOME.x,(low+need/2)*SIZE,HOME.z+.16);peekCam.updateProjectionMatrix();
+    const back=scene.background;scene.background=null;r.setClearColor(0,0);r.setViewport(0,0,side,side);r.setScissor(0,0,side,side);r.setScissorTest(true);r.clear();r.render(scene,peekCam);
+    const px=Math.round(side*ratio),el=head.el;if(el.width!==px)el.width=el.height=px;const g=el.getContext('2d');g.clearRect(0,0,px,px);g.drawImage(canvas,0,canvas.height-px,px,px,0,0,px,px);
+    scene.background=back;r.setScissorTest(false);r.setViewport(0,0,w,h);away=true}
+  if(away)baker.group.visible=false;
   r.render(scene,cam);
-  if(hook){cam.updateMatrixWorld();hook(canvas,y=>{spot.set(HOME.x,y,HOME.z).project(cam);return{x:(spot.x+1)/2*w,y:(1-spot.y)/2*h}})}}
+  if(hook){cam.updateMatrixWorld();hook(dt,canvas,y=>{spot.set(HOME.x,y,HOME.z).project(cam);return{x:(spot.x+1)/2*w,y:(1-spot.y)/2*h}})}}
  r.shadowMap.needsUpdate=true;requestAnimationFrame(frame);
  // she comes in quietly once the page itself is done
  const fetchHer=()=>setTimeout(()=>baker.load(),300);if(document.readyState==='complete')fetchHer();else addEventListener('load',fetchHer,{once:true});

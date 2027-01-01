@@ -57,7 +57,8 @@ html.kitchen #bakerPeek #bakerStage{opacity:1}
 html.kitchen body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(120% 95% at 50% 42%,#0000 58%,#1c080370)}
 @media(min-width:761px){html.kitchen #formBox[data-baker-mode] .counter-greeting{background:#2a120cc7;color:#fff2d8;border-radius:18px;padding:10px 22px;width:max-content;justify-self:center;align-self:flex-end;margin-bottom:34px}}
 
-/* phones: the round picture of her that stays at the top while the form is scrolled */
-#bakerDock,#bakerAvatar{display:none;position:absolute;pointer-events:none}
-#formBox[data-avatar] #bakerDock{display:block;left:0;right:0;z-index:4;opacity:0;background:linear-gradient(#2b0e0b 0 82%,#2b0e0be0 90%,#2b0e0b00)}
-#formBox[data-avatar] #bakerAvatar{display:block;left:0;top:0;z-index:5;opacity:0;background:#5a321f;box-shadow:0 0 0 3px #f6dcae,0 8px 22px #0f040299}
+/* phones: her chat head. It can be dragged, so it does not scroll the page under the finger */
+#bakerHead{display:none;position:absolute;left:0;top:0;z-index:5;opacity:0;overflow:hidden;touch-action:none;pointer-events:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab}
+#bakerHead canvas{display:block;width:100%;height:100%;pointer-events:none}
+#bakerHead.held{cursor:grabbing;filter:brightness(1.06)}
+#formBox[data-avatar] #bakerHead{display:block}

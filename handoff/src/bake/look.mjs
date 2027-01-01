@@ -53,7 +53,8 @@ const outB=Buffer.from(base.data),outN=Buffer.from(normal.data),done=new Uint8Ar
 for(const pass of [0])for(const f of F){const uv=f.map(i=>[o.uv[i*2]*base.w,o.uv[i*2+1]*base.h]),[a,b,c]=uv,den=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]);if(Math.abs(den)<1e-9)continue;
  const x0=Math.floor(Math.min(a[0],b[0],c[0]))-1,x1=Math.ceil(Math.max(a[0],b[0],c[0]))+1,y0=Math.floor(Math.min(a[1],b[1],c[1]))-1,y1=Math.ceil(Math.max(a[1],b[1],c[1]))+1;if(x1-x0>300||y1-y0>300)continue;
  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){if(x<0||y<0||x>=base.w||y>=base.h)continue;const i=y*base.w+x;if(done[i])continue;const px=x+.5,py=y+.5,l0=((b[1]-c[1])*(px-c[0])+(c[0]-b[0])*(py-c[1]))/den,l1=((c[1]-a[1])*(px-c[0])+(a[0]-c[0])*(py-c[1]))/den,l=[l0,l1,1-l0-l1];if(pass<0){const E=[[b,c],[c,a],[a,b]];if(l.some((w,j)=>w*Math.abs(den)/(Math.hypot(E[j][0][0]-E[j][1][0],E[j][0][1]-E[j][1][1])||1)<pass))continue}else if(Math.min(...l)<-pass-1e-6)continue;done[i]=1;
-  const p=[0,1,2].map(e=>l.reduce((s,w,j)=>s+w*o.pos[f[j]*3+e],0)),m=maskAt(p);let rgb=[base.data[i*4],base.data[i*4+1],base.data[i*4+2]],skin=isSkin(rgb);
+  const p=[0,1,2].map(e=>l.reduce((s,w,j)=>s+w*o.pos[f[j]*3+e],0)),m=maskAt(p);if(Y(p[1])<20)continue;// the hat keeps its own paint
+  let rgb=[base.data[i*4],base.data[i*4+1],base.data[i*4+2]],skin=isSkin(rgb);
   if(m>0){const fc=[0,1,2].map(e=>{let s=0,t=0;for(let j=0;j<3;j++){const q=fill[wid[f[j]]];if(q){s+=q[e]*Math.max(0,l[j]);t+=Math.max(0,l[j])}}return t?s/t:rgb[e]});rgb=rgb.map((v,e)=>lerp(v,fc[e],m));skin=skin||m>.5;
    for(let e=0;e<3;e++)outN[i*4+e]=lerp(normal.data[i*4+e],[128,128,255][e],m)}
   const hx=X(p[0]),hy=Y(p[1]),band=p[2]>.02&&hx>250&&hx<660&&hy<400?ss(hair(hx)-85,hair(hx)-60,hy)*(1-ss(hair(hx)-5,hair(hx)+5,hy)):0;
@@ -65,7 +66,7 @@ for(const pass of [0])for(const f of F){const uv=f.map(i=>[o.uv[i*2]*base.w,o.uv
   else if(head2&&!pearl&&(face||ear||skin)){const c=smoothTone();if(c){rgb=c;skin=true;const flat=ss(1,1.35,Math.hypot((ax-CX)/340,(ay-950)/300));for(let e=0;e<3;e++)outN[i*4+e]=lerp(outN[i*4+e],[128,128,255][e],flat);const q=(((y+.5)/base.h*rm.h)|0)*rm.w+(((x+.5)/base.w*rm.w)|0);outR[q*4+1]=168;outR[q*4+2]=0}}
   let isHair=false;if(skin){const tm=toneAt(X(p[0]),Y(p[1])),tw=ss(-.005,.025,p[2])*(1-.8*ss(1100,1190,Y(p[1]))),r=(p[2]>.03&&p[1]>.72?ratio(X(p[0]),Y(p[1])):mean).map((v,e)=>v*lerp(1,tm[e],tw));rgb=rgb.map((v,e)=>v*r[e])}
   else if(p[1]>.74){const lum=.3*rgb[0]+.59*rgb[1]+.11*rgb[2];if(lum<105){const h=[lum*1.3,lum*.85,lum*.6];rgb=rgb.map((v,e)=>lerp(v,h[e],.85)*.88);isHair=true}}
-  const over=p[2]>.015&&p[1]>.72&&hx>255&&hx<1050&&hy<480?1-ss(hairline(hx)-6,hairline(hx)+7,hy):0;
+  const over=p[2]>.015&&p[1]>.72&&hx>255&&hx<1050&&hy>20&&hy<480?1-ss(hairline(hx)-6,hairline(hx)+7,hy):0;
   if(over>0&&(skin||lum0<110)){const t=1+.18*Math.sin(hx*.09+hy*(hx<772?.17:-.17));rgb=rgb.map((v,e)=>lerp(v,[44,28,21][e]*t,over));for(let e=0;e<3;e++)outN[i*4+e]=lerp(outN[i*4+e],[128,128,255][e],over);if(over>.5)isHair=true}
   if(isHair){const q=(((y+.5)/base.h*rm.h)|0)*rm.w+(((x+.5)/base.w*rm.w)|0);outR[q*4+1]=Math.max(outR[q*4+1],215)}
   for(let e=0;e<3;e++)outB[i*4+e]=Math.min(255,Math.max(0,Math.round(rgb[e])))}}
