@@ -58,7 +58,7 @@ for(const pass of [0])for(const f of F){const uv=f.map(i=>[o.uv[i*2]*base.w,o.uv
   const lum0=.3*rgb[0]+.59*rgb[1]+.11*rgb[2];
   const face=head2&&p[2]>0&&inFace(ax,ay),out=head2&&!face,sideHair=out&&p[2]>.031&&ay>250&&ay<880&&Math.abs(ax-CX)>395&&(ay>420||lum0<170),pearl=lum0>140&&Math.hypot(Math.abs(ax-CX)-567,ay-828)<22,ear=out&&!sideHair&&!pearl&&inEar(ax,ay)&&(skin||lum0>120);
   if(sideHair){const t=1+.16*Math.sin(ax*.13+ay*.05);rgb=[44*t,28*t,21*t];skin=false}
-  else if(head2&&!pearl&&(face||ear||skin)){const c=smoothTone();if(c){rgb=c;skin=true;for(let e=0;e<3;e++)outN[i*4+e]=[128,128,255][e];const q=(((y+.5)/base.h*rm.h)|0)*rm.w+(((x+.5)/base.w*rm.w)|0);outR[q*4+1]=168;outR[q*4+2]=0}}
+  else if(head2&&!pearl&&(face||ear||skin)){const c=smoothTone();if(c){rgb=c;skin=true;const flat=ss(1,1.35,Math.hypot((ax-CX)/340,(ay-950)/300));for(let e=0;e<3;e++)outN[i*4+e]=lerp(outN[i*4+e],[128,128,255][e],flat);const q=(((y+.5)/base.h*rm.h)|0)*rm.w+(((x+.5)/base.w*rm.w)|0);outR[q*4+1]=168;outR[q*4+2]=0}}
   let isHair=false;if(skin){const r=p[2]>.03&&p[1]>.72?ratio(X(p[0]),Y(p[1])):mean;rgb=rgb.map((v,e)=>v*r[e])}
   else if(p[1]>.74){const lum=.3*rgb[0]+.59*rgb[1]+.11*rgb[2];if(lum<105){const h=[lum*1.3,lum*.85,lum*.6];rgb=rgb.map((v,e)=>lerp(v,h[e],.85)*.88);isHair=true}}
   if(isHair){const q=(((y+.5)/base.h*rm.h)|0)*rm.w+(((x+.5)/base.w*rm.w)|0);outR[q*4+1]=Math.max(outR[q*4+1],215)}
@@ -93,10 +93,10 @@ for(let i=0;i<N;i++){const k=wid[i];if(!touched(k))continue;const t=Math.min(1,(
  const move=wp.map((p,k)=>{if(!face[k])return 0;const x=X(p[0]),y=Y(p[1]);return(1-ss(520,600,y))*ss(1.2,1.45,eye(x,y))});
  const moved=run(move,250);for(let k=0;k<W;k++)wp[k]=moved[k];
  // shading: normals taken from a much smoother copy of the face; the nose keeps more of its own shape, the mouth all of it
- const soft=wp.map((p,k)=>{if(!face[k])return 0;const x=X(p[0]),y=Y(p[1]);return ss(1,1.5,Math.hypot((x-CX)/262,(y-995)/105))}),proxy=run(soft,90);
+ const soft=wp.map((p,k)=>{if(!face[k])return 0;const x=X(p[0]),y=Y(p[1]);return ss(1,1.35,Math.hypot((x-CX)/340,(y-950)/300))}),proxy=run(soft,90);
  const vn=q=>{const n=new Array(W).fill(0).map(()=>[0,0,0]);for(const f of F){const [a,b,c]=f.map(i=>q[wid[i]]),u=b.map((v,i)=>v-a[i]),v=c.map((v,i)=>v-a[i]),m=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];for(const i of f)for(let e=0;e<3;e++)n[wid[i]][e]+=m[e]}return n.map(a=>{const l=Math.hypot(...a)||1;return a.map(v=>v/l)})};
  const pn=vn(proxy);let nn=pn;for(let it=0;it<12;it++)nn=nn.map((v,k)=>{if(!soft[k])return v;const a=[...v];for(const j of nb[k])for(let e=0;e<3;e++)a[e]+=pn[j][e];const l=Math.hypot(...a)||1;return a.map(c=>c/l)});
- for(let i=0;i<N;i++){const k=wid[i];if(!soft[k])continue;const x=X(wp[k][0]),y=Y(wp[k][1]),nose=1-ss(.7,1.1,Math.hypot((x-CX)/140,(y-815)/105)),t=soft[k]*(1-.6*nose),n=[0,1,2].map(e=>lerp(o.nor[i*3+e],nn[k][e],t)),l=Math.hypot(...n)||1;for(let e=0;e<3;e++){o.pos[i*3+e]=wp[k][e];o.nor[i*3+e]=n[e]/l}}
+ for(let i=0;i<N;i++){const k=wid[i];if(!soft[k])continue;const x=X(wp[k][0]),y=Y(wp[k][1]),nose=1-ss(.7,1.1,Math.hypot((x-CX)/140,(y-815)/105)),t=soft[k]*(1-nose),n=[0,1,2].map(e=>lerp(o.nor[i*3+e],nn[k][e],t)),l=Math.hypot(...n)||1;for(let e=0;e<3;e++){o.pos[i*3+e]=wp[k][e];o.nor[i*3+e]=n[e]/l}}
  // the eyelid patches start from the same normals
  for(const ey of o.eyes)for(const r of ey.rim){let best=-1,d=1e9;for(let k=0;k<W;k++){const q=(wp[k][0]-r[0])**2+(wp[k][1]-r[1])**2+(wp[k][2]-r[2])**2;if(q<d&&soft[k]){d=q;best=k}}if(d<4e-6)for(let e=0;e<3;e++)r[3+e]=nn[best][e]}}
 // ---- forehead: lay it on one smooth curved surface, so folded scraps cannot show as lines
