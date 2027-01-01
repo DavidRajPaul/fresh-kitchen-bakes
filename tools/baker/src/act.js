@@ -22,7 +22,7 @@ export class Act{
   this.padQ=padBasis([.03,1,-.42],.06);this.padC=V(.004,.572,.168);const q=padBasis(WR.up,WR.yaw);this.penQ=penHand(G,this.padQ,WR.az).premultiply(Q().setFromAxisAngle(V(0,0,1),.10));
   this.tip=this.padC.clone().add(V(-.012,.026,.004).applyQuaternion(this.padQ));this.pocketPad={c:V(.012,.456,.1035),q:POCKET_PAD.clone().premultiply(Q().setFromAxisAngle(V(0,0,1),-.03))};
   this.pocketPen={tip:V(-.0545,.402,.0945),q:penHandUp(G,[-.03,1,-.07],1.75)};
-  this.lay={d:[-1,.5,-.03],psi:-1.5,at:[-.11,.22],pole:[-1,-.6,-.4]};this.hold={c:[0,.601,.192],up:[-.328,1,-.491],yaw:-.415};this.touch={d:[.389,.286,.683],n:[.164,-.65,-.504],pole:[-.39,-.426,-.476],curl:[.30,.46,.55,.60]};this.up_={turn:.75,fore:[-.05,.36,.92],arm:[-.40,-.95,.22]};this.workQ=padBasis(WR.up,WR.yaw);this.workC=V(...WR.c);this.nibQ=penHand(G,this.workQ,WR.az);
+  this.lay={d:[-1,.5,-.03],psi:-1.5,at:[-.11,.22],pole:[-1,-.6,-.4]};this.hold={c:[-0.004,0.601,0.191],up:[-0.336,1,-0.475],yaw:-0.258};this.low={c:[0.003,0.629,0.158],up:[-0.054,1,-0.379],yaw:-0.023};this.touch={d:[.389,.286,.683],n:[.164,-.65,-.504],pole:[-.39,-.426,-.476],curl:[.30,.46,.55,.60]};this.up_={turn:.75,fore:[-.05,.36,.92],arm:[-.40,-.95,.22]};this.workQ=padBasis(WR.up,WR.yaw);this.workC=V(...WR.c);this.nibQ=penHand(G,this.workQ,WR.az);
   this.rubQ=penHand(G,this.workQ,RUB.az,G.eraser);this.pocketEr={tip:V(-.032,.482,.0915).addScaledVector(V(...RUB.lean).normalize(),-.017),q:penHandUp(G,RUB.lean,RUB.psi,G.eraser)};this.report={}}
  foot(S,t){const first=S==='Left'?0:1,Z=PLANTS[S],off=[first,first+2].map(i=>i*STEP);let i=0;while(i<2&&t>=off[i])i++;// i = number of swings begun
   const sw=i?(t-off[i-1])/(STEP*1.0):2,to=i,z=sw<1?lerp(Z[i-1],Z[i],e3(sw)*.6+cl(sw)*.4*(2-cl(sw))*1):Z[to];
@@ -77,7 +77,7 @@ export class Act{
    const c0=V(.112,K.top+.0075,.206),q0=padBasis([0,1,0],-.36),c1=c0.clone().add(V(0,.017,0)),q1=q0.clone().premultiply(tw(V(0,0,1),.24)),k=sg(0,S3.down),j=sg(S3.down+.10,S3.settle+.10);
    const pC=C.clone().set(lerp(C.x,c1.x,sg(0,.7)),lerp(C.y,c1.y,k),lerp(C.z,c1.z,sg(0,.7))).lerp(c0,j),hQ=PQ.clone().slerp(q1,k),pQ=hQ.clone().slerp(q0,j),hC=pC.clone().add(V(0,.017*j,0)),off=sg(S3.settle-.04,1.42)*(1-sg(1.36,1.66));
    // tablet: waits on a small wooden block, lifted by its left edge
-   const t0=V(...TAB.c),tq0=padBasis(TAB.up,TAB.yaw),low=max(thumb,.55*oops),h=V(...this.hold.c).lerp(V(.040,.592,.176),low).add(body).add(hand),hq2=padBasis(this.hold.up,this.hold.yaw).slerp(padBasis([.05,1,-.45],.12),low),l=sg(S3.grab,S3.held),ly=sg(S3.grab,S3.held-.2);
+   const t0=V(...TAB.c),tq0=padBasis(TAB.up,TAB.yaw),low=max(thumb,.55*oops),h=V(...this.hold.c).lerp(V(...this.low.c),low).add(body).add(hand),hq2=padBasis(this.hold.up,this.hold.yaw).slerp(padBasis(this.low.up,this.low.yaw),low),l=sg(S3.grab,S3.held),ly=sg(S3.grab,S3.held-.2);
    const tC=V(lerp(t0.x,h.x,l),lerp(t0.y,h.y,ly)+.01*sin(PI*l),lerp(t0.z,h.z,l)),tQ=tq0.clone().slerp(hq2,sg(S3.grab+.1,S3.held));placeTablet(this.tablet,tC,tQ);
    mix(Lh,()=>{ls=leftOnPad(p,this.G,hC,hQ,.072*sg(S3.down-.02,S3.settle),WR.lp)},()=>{ls=leftOnPad(p,this.G,tC,tQ,.066*(1-sg(1.48,S3.grab-.02))+.010*(1-l),pole(TAB.lp,WR.lp,l),TAB.w)},sg(S3.settle-.02,1.52));if(off>0){const w=p.b.LeftHand.getWorldPosition(V()),q=p.b.LeftHand.getWorldQuaternion(Q());ls=p.reach('Left',w.add(V(0,.022*off,0)),TAB.lp);p.setW(p.b.LeftHand,q)}
    // pen: laid beside the notepad

@@ -69,7 +69,7 @@ class CanvasBaker{
 /* Shows the 3D baker when the device can, and the drawn baker only when it cannot (reduced motion, data saver,
    no WebGL, a failed or stalled download). She is prepared after the homepage has loaded and always walks in;
    anyone who opens the enquiry before she is ready waits a moment for her, never a stand-in. */
-const MODEL='assets/baker/baker.glb?v=1',RUNTIME='./assets/baker/baker-3d.js?v=3',STALLED=20000;
+const MODEL='assets/baker/baker.glb?v=2',RUNTIME='./assets/baker/baker-3d.js?v=4',STALLED=20000;
 const SMALL=matchMedia('(max-width:760px),(max-aspect-ratio:1/1)');
 class BakerStage{
  constructor(dialog,canvas,onReady,onDrawn){this.dialog=dialog;this.canvas=canvas;this.drawn=new CanvasBaker(canvas);this.onReady=onReady;this.onDrawn=onDrawn;this.stage=null;this.loading=false;this.failed=false;this.tries=0;this.showDrawn=true;this.last=null;this.view='scene'}
@@ -143,6 +143,7 @@ window.createBakerCounter=function(dialog,form){
  }
  function visit(el){
   clearTimeout(going);if(!opened||sending||success||reduced.matches||!SMALL.matches||!touch.matches)return;
+  if(document.documentElement.classList.contains('kitchen'))return;// there she stays on screen as a round picture
   if(!peeking){if(!typed(el))return;peeking=true;peek.hidden=false;dialog.setAttribute('data-baker-peek','');renderer.frame('peek',peek,null);display()}
   settleOn(el);
  }
@@ -153,7 +154,7 @@ window.createBakerCounter=function(dialog,form){
  form.addEventListener('focusin',e=>visit(e.target));form.addEventListener('focusout',leaveSoon);
  let greeting=false;
  // the 3D baker walks in at her own pace; the form is usable the whole time
- function greet(slow){greeting=true;set('welcome');after(()=>set('wave'),slow?1500:470);after(()=>set('notebook'),slow?3000:1120);after(finishIntro,slow?4500:1800)}
+ function greet(slow){greeting=true;set('welcome');after(()=>set('wave'),slow?3050:350);after(()=>set('notebook'),slow?4150:830);after(finishIntro,slow?5250:1330)}
  function arrive(){
   if(!opened||reduced.matches)return;renderer.stage.restart(sending?'sending':state==='success'||state==='error'?state:'welcome');
   if(greeting||(!touched&&state==='idle')){cancelSequence();greet(true)}else display();run()
@@ -171,7 +172,7 @@ window.createBakerCounter=function(dialog,form){
   const el=e.target;if(!fields.includes(el)||!opened||sending||success)return;grow();
   touched=true;if(greeting)finishIntro();
   const old=lengths.get(el)??0;edited=edited||el.value.length<old||e.inputType?.startsWith('delete');lengths.set(el,el.value.length);updateProgress();
-  clearTimeout(reaction);clearTimeout(settle);reaction=setTimeout(()=>{if(!opened||sending||success)return;set(edited?'erase':'write');edited=false;settle=setTimeout(()=>{if(opened&&!sending&&!success)set(progress===1?'ready':'idle')},1050)},320)
+  clearTimeout(reaction);clearTimeout(settle);reaction=setTimeout(()=>{if(!opened||sending||success)return;set(edited?'erase':'write');edited=false;settle=setTimeout(()=>{if(opened&&!sending&&!success)set(progress===1?'ready':'idle')},800)},240)
  }
  form.addEventListener('input',onEdit);form.addEventListener('change',onEdit);
  form.addEventListener('focusin',()=>{touched=true;if(greeting)finishIntro()});

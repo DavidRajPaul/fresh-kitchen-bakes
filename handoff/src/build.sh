@@ -3,7 +3,7 @@
 set -e
 NM=$PWD/tools/baker/node_modules
 export NODE_PATH="$NM:$(npm root -g)"
-$NM/.bin/esbuild handoff/src/kitchen/kitchen.js --bundle --minify --define:LIGHT=false --outfile=handoff/site/kitchen3d.js
+$NM/.bin/esbuild tools/baker/src/kitchen/kitchen.js --bundle --minify --define:LIGHT=false --outfile=handoff/site/kitchen3d.js
 
 # Only needed if the model changes. First: npm i --no-save --prefix tools/baker sharp @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions meshoptimizer, plus a global playwright.
 if [ "$1" = "model" ]; then

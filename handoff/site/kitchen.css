@@ -59,6 +59,7 @@ html.kitchen #bakerPeek #bakerCharacter{display:none}
 html.kitchen #bakerPeek #bakerStage{opacity:1}
 /* a gentle darkening at the edges draws the eye in */
 html:is(.kitchen,.kitchen-wait) body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(120% 95% at 50% 42%,#0000 58%,#1c080370)}
+html.kitchen #formBox[data-baker-mode] .counter-greeting span{color:#f0d4b5}
 @media(min-width:761px){html.kitchen #formBox[data-baker-mode] .counter-greeting{background:#2a120cc7;color:#fff2d8;border-radius:18px;padding:10px 22px;width:max-content;justify-self:center;align-self:flex-end;margin-bottom:34px}}
 
 /* phones: her chat head. It can be dragged, so it does not scroll the page under the finger */

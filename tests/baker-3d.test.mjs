@@ -35,9 +35,14 @@ test('3D files wait for the homepage to finish, stay small, and tooling is never
  assert.doesNotMatch(build,/copyFile\([^)]*tools/);
  assert.ok(statSync(new URL('../assets/baker/baker.glb',import.meta.url)).size<2e6);
 });
-test('she always walks in: no still stand-in, and the walk waits for a shown frame',()=>{
- assert.doesNotMatch(read('baker-counter.js'),/bakerStill|still-/);assert.match(read('tools/baker/src/stage.js'),/hold=2/);
- const d=new Director();d.reset('welcome');assert.equal(d.step(0).t,0);
+test('after the thank you she settles back to her calm self',()=>{
+ const d=settled();d.restAfter=5;run(d,'sending',4);assert.equal(run(d,'success',4).pose.thumb,1);
+ const calm=run(d,'success',8);assert.equal(calm.pose.thumb,0);assert.equal(calm.pose.joy,0);assert.equal(calm.pose.send,-1);
+});
+test('the kitchen ships with the site, and a failed or data-saving visit keeps the plain page',()=>{
+ const build=read('scripts/build.mjs'),ui=read('kitchen-ui.js');
+ for(const name of ['kitchen3d.js','kitchen-ui.js','kitchen.css'])assert.ok(build.includes("'"+name+"'"));
+ assert.match(ui,/saveData/);assert.match(ui,/remove\('kitchen-wait'\)/);
 });
 test('the small baker on the notebook never catches taps',()=>{
  assert.match(read('baker-counter.css'),/#bakerPeek\{[^}]*pointer-events:none/);

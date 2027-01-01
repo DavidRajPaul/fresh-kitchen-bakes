@@ -3,8 +3,8 @@
 import {CanvasTexture,Group,Mesh,MeshBasicMaterial,PlaneGeometry,SRGBColorSpace,Sprite,SpriteMaterial,TextureLoader} from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import {Poser} from '../baker/pose.js';import {Act} from '../baker/act.js';import {restoreEyes} from '../baker/eyes.js';
-import {makePad,makePen,makeEraser,makeTablet,makeCounter} from '../baker/props.js';import GRIPS from '../baker/grips.json';import {Director} from '../baker/director.js';
+import {Poser} from '../pose.js';import {Act} from '../act.js';import {restoreEyes} from '../eyes.js';
+import {makePad,makePen,makeEraser,makeTablet,makeCounter} from '../props.js';import GRIPS from '../grips.json';import {Director} from '../director.js';
 export const SIZE=1.584;// her counter top (.505) lands on the kitchen's (.8)
 const {sin,max,min,abs}=Math,ease=k=>{k=min(1,max(0,k));return k*k*k*(k*(6*k-15)+10)};
 const DUCK=.40,HATDROP=.66,BACKSTEP=.14,ASIDE=.3,RISE=.72,READY=1.55,SPEED=1.35;// how far she goes down, how long she takes to stand, and the moment of her arrival she starts from
@@ -21,7 +21,7 @@ export function createBaker(scene,calm){
  const at=a=>[(a[0]+.041)*5e3,(a[1]+.056)*5e3];
  async function load(){
   try{
-   const gltf=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL('assets/baker/baker.glb',document.baseURI).href);
+   const gltf=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL('assets/baker/baker.glb?v=2',document.baseURI).href);
    const g=gltf.scene;let mesh,nails,mouth,cavity;g.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;if(o.material.name==='nails')nails=o;else if(o.material.name==='mouth')mouth=o;else if(o.material.name==='cavity')cavity=o;else if(o.material.name==='baker')mesh=o});
    const here=new Group();here.add(g);const poser=new Poser(g,mesh),life=restoreEyes(g.userData.eyes,g,poser.b.Head);life.squintTo=.05;
    const pad=makePad(),pen=makePen(GRIPS.pen.r),eraser=makeEraser(),tablet=makeTablet(),stand=makeCounter();

@@ -13,8 +13,9 @@
   kitchen.below(calm.matches?0:Math.min(1,(scrollY-length)/rest))
  }
  addEventListener('scroll',follow,{passive:true});addEventListener('resize',follow)
- let opened;window.kitchenReady=new Promise(r=>opened=r)
- Promise.resolve().then(()=>startKitchen(canvas)).then(k=>{kitchen=k;opened(k);root.classList.add('kitchen');follow()}).catch(e=>{console.error('kitchen '+(e&&e.stack||e.type||e));canvas.remove();root.classList.remove('kitchen-wait')})
+ let opened,gaveUp;window.kitchenReady=new Promise((r,j)=>{opened=r;gaveUp=j});window.kitchenReady.catch(()=>{})
+ const line=navigator.connection,saving=!!line&&(line.saveData||/2g/.test(line.effectiveType||''))
+ Promise.resolve().then(()=>{if(saving)throw 'saving data';return startKitchen(canvas)}).then(k=>{kitchen=k;opened(k);root.classList.add('kitchen');follow()}).catch(e=>{if(!saving)console.error('kitchen '+(e&&e.stack||e.type||e));canvas.remove();root.classList.remove('kitchen-wait');gaveUp(e)})
  const real=window.ask,close=formBox.close.bind(formBox)
  window.ask=item=>{
   if(formBox.open||!kitchen)return real(item)
@@ -59,7 +60,7 @@
   let to={x:rest.x,y:rest.y}
   if(typing&&!held&&!moved){// the keyboard may hide the top of the page, so she sits just above the box being typed in
    const label=(field.closest('label')||field).getBoundingClientRect();to={x:rest.x<box.width/2?SIZE/2+EDGE:box.width-SIZE/2-EDGE,y:label.top-box.top-SIZE/2-6}}
-  to.x=clamp(to.x,SIZE/2+4,box.width-SIZE/2-4);to.y=clamp(to.y,SIZE/2+4,box.height-SIZE/2-4)
+  to.x=clamp(to.x,SIZE/2+4,box.width-SIZE/2-4);to.y=clamp(to.y,top+SIZE/2+4,box.height-SIZE/2-4)
   // her place in the kitchen, the same framing as the head's own picture
   const c=at(1.14),side=at(.634).y-at(1.647).y,from={x:on_.left+c.x-box.left,y:on_.top+c.y-box.top,s:side}
   if(held)shown={...held,s:SIZE}
@@ -80,7 +81,7 @@
  // dragging: it follows the finger, then settles against the nearer side
  let grab=null
  chat.addEventListener('pointerdown',e=>{if(!shown)return;e.preventDefault();chat.setPointerCapture(e.pointerId);grab={dx:e.clientX-shown.x,dy:e.clientY-shown.y};held={x:shown.x,y:shown.y};chat.classList.add('held')})
- chat.addEventListener('pointermove',e=>{if(!grab)return;const b=formBox.getBoundingClientRect();held={x:clamp(e.clientX-grab.dx,SIZE/2+4,b.width-SIZE/2-4),y:clamp(e.clientY-grab.dy,SIZE/2+4,b.height-SIZE/2-4)}})
+ chat.addEventListener('pointermove',e=>{if(!grab)return;const b=formBox.getBoundingClientRect();held={x:clamp(e.clientX-grab.dx,SIZE/2+4,b.width-SIZE/2-4),y:clamp(e.clientY-grab.dy,scene.offsetTop+SIZE/2+4,b.height-SIZE/2-4)}})
  const drop=()=>{if(!grab)return;const b=formBox.getBoundingClientRect();parked={x:held.x<b.width/2?SIZE/2+EDGE:b.width-SIZE/2-EDGE,y:held.y};grab=held=null;moved=true;chat.classList.remove('held')}
  chat.addEventListener('pointerup',drop);chat.addEventListener('pointercancel',drop)
  // a tap on the head must not close the keyboard
@@ -89,7 +90,7 @@
  form.addEventListener('focusin',e=>{clearTimeout(leaving);if(typed(e.target)){field=e.target;moved=false}else field=null})
  form.addEventListener('focusout',()=>{clearTimeout(leaving);leaving=setTimeout(()=>{if(!form.contains(document.activeElement))field=null},250)})
  speak()
- window.kitchenReady.then(kitchen=>{kitchen.portrait(head);kitchen.avatar((dt,cv,at)=>{if(formBox.open)place(dt,{cv,at})})})
+ window.kitchenReady.then(kitchen=>{kitchen.portrait(head);kitchen.avatar((dt,cv,at)=>{if(formBox.open)place(dt,{cv,at})})},()=>{})
  addEventListener('resize',()=>{if(parked&&formBox.open)parked.x=parked.x<formBox.clientWidth/2?SIZE/2+EDGE:formBox.clientWidth-SIZE/2-EDGE;place(0)})
  formBox.addEventListener('close',()=>{field=parked=held=grab=null;lag=0;place(0)})
 }

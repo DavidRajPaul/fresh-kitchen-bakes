@@ -5,14 +5,15 @@ const {sin,cos,exp,max,min,PI,sign,abs}=Math,cl=x=>min(1,max(0,x)),e5=k=>{k=cl(k
 export const ROWS=4,ROW=r=>-.0257+.0125*r,X0=-.012,X1=.027,HELD=2.75;
 const toward=(v,to,step)=>v+sign(to-v)*min(abs(to-v),step);
 export class Director{
- constructor(){this.reset('welcome')}
- reset(state){const busy=state==='sending'||state==='success'||state==='error';this.clock=busy?30:0;this.w=this.wrote=this.ready=this.nod=0;this.er=-1;this.wantRub=false;this.send=busy?HELD:-1;this.thumb=this.oops=0;this.joyT=this.oopsT=-1;this.tapT=0;this.row=0;this.x=X0;this.lineEnd=X1;this.inkAt=null;this.state=state;this.fresh=true;this.need=0;this.calm=0;this.nodT=-1;this.marks=[]}
- set(state){if(state===this.state&&!this.fresh)return;const was=this.state;this.state=state;this.fresh=false;
+ constructor(){this.restAfter=20;this.reset('welcome')}
+ reset(state){this.rested=false;const busy=state==='sending'||state==='success'||state==='error';this.clock=busy?30:0;this.w=this.wrote=this.ready=this.nod=0;this.er=-1;this.wantRub=false;this.send=busy?HELD:-1;this.thumb=this.oops=0;this.joyT=this.oopsT=-1;this.tapT=0;this.row=0;this.x=X0;this.lineEnd=X1;this.inkAt=null;this.state=state;this.fresh=true;this.need=0;this.calm=0;this.nodT=-1;this.marks=[]}
+ set(state){if(state===this.state&&!this.fresh)return;const was=this.state;if(state!==was)this.rested=false;this.state=state;this.fresh=false;
   if(state==='erase'&&this.er<0&&this.wrote)this.wantRub=true;
   if(state==='write'||(state==='erase'&&!this.wantRub))this.need=max(this.need,1.15);
   if(state==='ready'&&was!=='ready')this.nodT=0;if(state==='error')this.calm=0}
  // advance by dt seconds and return the parameters for this frame
- step(dt){const s=this.state,busy=s==='sending'||s==='success'||(s==='error'&&this.calm<2.6);
+ step(dt){// the celebration lasts a while, then she puts the tablet down and settles back to her calm self
+  if(this.joyT>this.restAfter)this.rested=true;const s=this.rested&&this.state==='success'?'idle':this.state,busy=s==='sending'||s==='success'||(s==='error'&&this.calm<2.6);
   // she arrives at her own pace, a little quicker when somebody is already typing
   const arriving=this.clock<INTRO.held,hurry=arriving&&!['welcome','wave','notebook'].includes(s)?1.45:1;this.clock+=dt*hurry;const here=this.clock>=INTRO.held+.1;
   if(s==='error')this.calm+=dt;
