@@ -73,14 +73,16 @@ export function decor(scene){
   if(text){const l=wrapLabel(text,.0935,.064,1.45);l.position.y=.1;g.add(l)}
   g.scale.setScalar(s);return put(g,x,y,z)}
 
- // old-fashioned milk bottle, with a cloth cap tied on
+ // milk bottle in cloudy glass with a black screw cap
+ const cloudy=()=>cloudy.m||=Object.assign(glass().clone(),{opacity:.66,roughness:.45});
  function bottle(x,y,z,text='MILK'){const g=new T.Group();
   at(g,turned([[0,.006],[.052,.006],[.056,.03],[.056,.165],[.046,.205],[.027,.244],[.023,.27],[0,.272]],40),flat('#fffaf0',{roughness:.35}));
-  const shell=at(g,turned([[0,0],[.056,0],[.063,.012],[.063,.17],[.052,.214],[.031,.248],[.029,.286],[.034,.298]]),glass());shell.renderOrder=3;
-  const cap=new T.CylinderGeometry(.036,.047,.034,40,3,true),a=cap.attributes.position;for(let i=0;i<a.count;i++){const low=.5-a.getY(i)/.034,t=Math.atan2(a.getX(i),a.getZ(i)),k=1+Math.sin(t*11)*.12*low;a.setX(i,a.getX(i)*k);a.setZ(i,a.getZ(i)*k)}cap.computeVertexNormals();
-  const cloth=flat('#c8603f',{roughness:.95,side:T.DoubleSide});at(g,cap,cloth,0,.291);at(g,turned([[0,.316],[.022,.314],[.036,.308],[0,.306]],32),cloth);
-  tie(g,.292,.04);const l=wrapLabel(text,.0645,.056,1.5);l.position.y=.095;g.add(l);
-  return put(g,x,y,z)}
+  const shell=at(g,turned([[0,0],[.058,0],[.065,.012],[.065,.17],[.054,.214],[.033,.248],[.03,.286],[.033,.292]]),cloudy());shell.renderOrder=3;
+  const black=new T.MeshStandardMaterial({color:'#17130f',roughness:.32,metalness:.25});
+  const cap=new T.CylinderGeometry(.0355,.0355,.028,96,1),a=cap.attributes.position;for(let i=0;i<a.count;i++){const r=Math.hypot(a.getX(i),a.getZ(i));if(r<.01)continue;const k=1+.035*Math.sign(Math.sin(Math.atan2(a.getX(i),a.getZ(i))*30));a.setX(i,a.getX(i)*k);a.setZ(i,a.getZ(i)*k)}cap.computeVertexNormals();
+  at(g,cap,black,0,.299);const rim=at(g,new T.TorusGeometry(.034,.0035,8,48),black,0,.313);rim.rotation.x=Math.PI/2;
+  const l=wrapLabel(text,.0665,.056,1.5);l.position.y=.095;g.add(l);
+  g.scale.setScalar(.74);return put(g,x,y,z)}
 
  // hammered copper kettle with a swan neck
  function kettle(x,y,z){const g=new T.Group(),t=maps(256,(c,h,q,S)=>{c.fillStyle='#c97a45';c.fillRect(0,0,S,S);q.fillStyle=grey(70);q.fillRect(0,0,S,S);for(let i=0;i<520;i++){const X=R()*S,Y=R()*S,r=5+R()*6,d=h.createRadialGradient(X,Y,0,X,Y,r);d.addColorStop(0,'rgba(40,40,40,.7)');d.addColorStop(1,'rgba(128,128,128,0)');h.fillStyle=d;h.fillRect(X-r,Y-r,r*2,r*2);c.fillStyle=`rgba(${R()<.5?'255,200,150':'110,50,20'},.10)`;c.beginPath();c.arc(X,Y,r*.8,0,7);c.fill()}},3,1,2),cu=new T.MeshStandardMaterial({...t,metalness:.95,roughness:.55,envMapIntensity:1.6}),brass=flat('#d9b066',{metalness:.95,roughness:.22}),wood=flat('#3b1d10',{roughness:.4});
