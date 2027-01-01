@@ -7,7 +7,7 @@ import {Poser} from '../baker/pose.js';import {Act} from '../baker/act.js';impor
 import {makePad,makePen,makeEraser,makeTablet,makeCounter} from '../baker/props.js';import GRIPS from '../baker/grips.json';import {Director} from '../baker/director.js';
 export const SIZE=1.584;// her counter top (.505) lands on the kitchen's (.8)
 const {sin,max,min,abs}=Math,ease=k=>{k=min(1,max(0,k));return k*k*k*(k*(6*k-15)+10)};
-const DUCK=.40,HATDROP=.66,BACKSTEP=.14,ASIDE=.3,RISE=.95,READY=1.55;// how far she goes down, how long she takes to stand, and the moment of her arrival she starts from
+const DUCK=.40,HATDROP=.66,BACKSTEP=.14,ASIDE=.3,RISE=.72,READY=1.55,SPEED=1.35;// how far she goes down, how long she takes to stand, and the moment of her arrival she starts from
 // Rummaging: never a steady bounce. She digs, pauses, shifts across, digs again, and once in a while half looks up.
 export function rummage(s){const burst=max(0,sin(s*2.7)+.35*sin(s*4.2+1))/1.35,peek=ease((sin(s*.53)-.86)/.14);
  return{x:.1*sin(s*1.25)+.028*sin(s*3.3+.5),y:.026*sin(s*9.5)*burst+.012*sin(s*3.6)+.012*peek,roll:.2*sin(s*1.25+1.1)+.07*sin(s*4.1)*burst,nod:.05*sin(s*8.3+1)*burst-.2*peek,yaw:.3*sin(s*1.25+.4)}}
@@ -56,7 +56,7 @@ export function createBaker(scene,calm){
    // pose at the origin, where all her measurements were taken
    group.position.set(0,0,0);group.scale.setScalar(1);body.position.set(0,0,0);group.updateWorldMatrix(true,true);
    if(standing&&up>.75){director.set(state)}else{director.clock=READY}
-   const f=director.step(standing&&up>.75?dt:0),k=JSON.stringify(f.look);if(k!==lookKey){const a=f.look;if(!a||!lookKey||lookKey==='null'||abs(a[0]-(JSON.parse(lookKey)||[9])[0])>.05){life.look(a?a[0]:null,a?a[1]:0);lookKey=k}}
+   const f=director.step(standing&&up>.75?dt*SPEED:0),k=JSON.stringify(f.look);if(k!==lookKey){const a=f.look;if(!a||!lookKey||lookKey==='null'||abs(a[0]-(JSON.parse(lookKey)||[9])[0])>.05){life.look(a?a[0]:null,a?a[1]:0);lookKey=k}}
    const happy=min(1,f.pose.joy/.7);for(const o of [mesh,nails,mouth,cavity])if(o?.morphTargetInfluences?.length>1)o.morphTargetInfluences[1]=happy;life.joy(happy);life.step(dt);const m=min(1,max(0,(f.thumb-.35)/.6)),mi=m*m*(3-2*m);mesh.morphTargetInfluences[0]=mi;if(nails?.morphTargetInfluences)nails.morphTargetInfluences[0]=mi;
    act.pose(f.t,f.pose);
    if(down>.001){// bent over, looking into the shelf below the counter

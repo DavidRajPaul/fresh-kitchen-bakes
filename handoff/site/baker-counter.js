@@ -143,6 +143,7 @@ window.createBakerCounter=function(dialog,form){
  }
  function visit(el){
   clearTimeout(going);if(!opened||sending||success||reduced.matches||!SMALL.matches||!touch.matches)return;
+  if(document.documentElement.classList.contains('kitchen'))return;// there she stays on screen as a round picture
   if(!peeking){if(!typed(el))return;peeking=true;peek.hidden=false;dialog.setAttribute('data-baker-peek','');renderer.frame('peek',peek,null);display()}
   settleOn(el);
  }
@@ -153,7 +154,7 @@ window.createBakerCounter=function(dialog,form){
  form.addEventListener('focusin',e=>visit(e.target));form.addEventListener('focusout',leaveSoon);
  let greeting=false;
  // the 3D baker walks in at her own pace; the form is usable the whole time
- function greet(slow){greeting=true;set('welcome');after(()=>set('wave'),slow?4100:470);after(()=>set('notebook'),slow?5600:1120);after(finishIntro,slow?7100:1800)}
+ function greet(slow){greeting=true;set('welcome');after(()=>set('wave'),slow?3050:350);after(()=>set('notebook'),slow?4150:830);after(finishIntro,slow?5250:1330)}
  function arrive(){
   if(!opened||reduced.matches)return;renderer.stage.restart(sending?'sending':state==='success'||state==='error'?state:'welcome');
   if(greeting||(!touched&&state==='idle')){cancelSequence();greet(true)}else display();run()
@@ -171,7 +172,7 @@ window.createBakerCounter=function(dialog,form){
   const el=e.target;if(!fields.includes(el)||!opened||sending||success)return;grow();
   touched=true;if(greeting)finishIntro();
   const old=lengths.get(el)??0;edited=edited||el.value.length<old||e.inputType?.startsWith('delete');lengths.set(el,el.value.length);updateProgress();
-  clearTimeout(reaction);clearTimeout(settle);reaction=setTimeout(()=>{if(!opened||sending||success)return;set(edited?'erase':'write');edited=false;settle=setTimeout(()=>{if(opened&&!sending&&!success)set(progress===1?'ready':'idle')},1050)},320)
+  clearTimeout(reaction);clearTimeout(settle);reaction=setTimeout(()=>{if(!opened||sending||success)return;set(edited?'erase':'write');edited=false;settle=setTimeout(()=>{if(opened&&!sending&&!success)set(progress===1?'ready':'idle')},800)},240)
  }
  form.addEventListener('input',onEdit);form.addEventListener('change',onEdit);
  form.addEventListener('focusin',()=>{touched=true;if(greeting)finishIntro()});

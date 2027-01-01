@@ -209,10 +209,12 @@ window.startKitchen=async canvas=>{
  S.home=heroAt(0);const cam=new T.PerspectiveCamera(24,1,.1,30),cur=[...S.home],goal=[...S.home];let flight=null,still=false,size='',last=0;
  const small=matchMedia('(max-width:760px),(max-aspect-ratio:1/1)');
  const row=()=>small.matches?.37:.67,calm=matchMedia('(prefers-reduced-motion: reduce)'),baker=createBaker(scene,calm),fovFor=a=>Math.min(46,2*Math.atan(Math.tan(15*Math.PI/180)*Math.max(1,Math.pow(1.3/a,.6)))*180/Math.PI);
- let cooking=false,peek=null;
+ let cooking=false,peek=null,hook=null;const spot=new T.Vector3();
  const peekCam=new T.PerspectiveCamera(20,1,.1,20);peekCam.layers.set(1);
  const api={
   baker,cook(v){cooking=v;size=''},peek(el){peek=el},
+  // `fn` is called after each drawn frame, so a phone's round picture of her can be copied from it
+  avatar(fn){hook=fn},
   // scroll position moves the camera from station to station
   follow(a,b,k){const e=k*k*(3-2*k);for(let i=0;i<5;i++)goal[i]=S[a][i]+(S[b][i]-S[a][i])*e},
   hero(p){const v=heroAt(p);for(let i=0;i<5;i++)goal[i]=v[i];S.home=heroAt(3)},
@@ -241,7 +243,8 @@ window.startKitchen=async canvas=>{
     const back=scene.background;scene.background=null;r.setClearColor(0,0);r.setViewport(0,0,pw,ph);r.setScissor(0,0,pw,ph);r.setScissorTest(true);r.clear();r.render(scene,peekCam);
     if(peek.width!==Math.round(pw*ratio)){peek.width=Math.round(pw*ratio);peek.height=Math.round(ph*ratio)}const g=peek.getContext('2d');g.clearRect(0,0,peek.width,peek.height);g.drawImage(canvas,0,canvas.height-peek.height,peek.width,peek.height,0,0,peek.width,peek.height);
     scene.background=back;r.setScissorTest(false);r.setViewport(0,0,w,h)}
-  r.render(scene,cam)}
+  r.render(scene,cam);
+  if(hook){cam.updateMatrixWorld();hook(canvas,y=>{spot.set(HOME.x,y,HOME.z).project(cam);return{x:(spot.x+1)/2*w,y:(1-spot.y)/2*h}})}}
  r.shadowMap.needsUpdate=true;requestAnimationFrame(frame);
  // she comes in quietly once the page itself is done
  const fetchHer=()=>setTimeout(()=>baker.load(),300);if(document.readyState==='complete')fetchHer();else addEventListener('load',fetchHer,{once:true});
