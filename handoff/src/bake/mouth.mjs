@@ -51,14 +51,36 @@ const M={pos:[],nor:[],col:[],bone:[],mpos:[],mnor:[],idx:[]};
 const grid=(nu,nv,f)=>{const base=M.bone.length;for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const t=(i/nu)*2-1,{rest,open,col}=f(t,j/nv);M.pos.push(...rest);M.mpos.push(...open.map((c,e)=>c-rest[e]));M.nor.push(0,0,1);M.mnor.push(0,0,0);M.col.push(...col.map(c=>Math.pow(c/255,2.2)));M.bone.push(head)}
  for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=base+j*(nu+1)+i,b=a+nu+1;M.idx.push(a,b,a+1,a+1,b,b+1)}};
 const lerp=(a,b,f)=>a.map((c,e)=>c+(b[e]-c)*f),hide=t=>{const x=mx(CX+t*228);return[x,my(line(t)),zl(x)-.006]};
-grid(48,16,(t,v)=>{const x=mx(CX+t*228),pad=5*(1-t**8),yt=top(t)-pad,yb=bot(t)+pad,z=zl(x)-.0012-.0065*Math.sin(Math.PI*Math.min(.95,Math.max(.05,v)))**.6;
+grid(48,16,(t,v)=>{const x=mx(CX+t*228),pad=5*(1-t**8),yt=top(t)-pad,yb=bot(t)+pad,z=zl(x)-.0014-.0085*ss(0,.14,v)*ss(0,.25,1-v);
  const sh=1-.3*ss(.6,1,Math.abs(t));let col=lerp([46,12,12],[104,44,36],ss(.25,.95,v)).map(c=>c*sh);const tongue=ss(.82,1,v)*(1-ss(.3,.7,Math.abs(t)))*.45;col=lerp(col,[150,80,78],tongue);
  return{rest:hide(t),open:[x,my(yt+(yb-yt)*v),z],col}});
-grid(120,5,(u,v)=>{const t=u*.84,x=mx(CX+t*228),yt=top(t)-11,h=(53-26*t*t)*(1-.07*Math.pow(Math.abs(Math.sin(t*9.5)),.6));
- const f=(u+1)/2*8,k=Math.min(7,Math.floor(f)),fr=f-k,gap=1-ss(.02,.16,Math.min(fr,1-fr)),bite=1-ss(.45,.9,Math.abs(u))*.45,gum=ss(0,.6,v),fade=1-.5*ss(.6,.9,Math.abs(u))-.25*ss(.8,1,Math.abs(u));
- const z=zl(x)-.001-.0012*v*v-.0009*gap;
- const shade=(1-.2*gap)*bite*fade*(.8+.2*v)*(1-.04*Math.sin(k*2.3))*(1-.05*Math.sin(u*11.3+k));
- return{rest:hide(t),open:[x,my(yt+h*v),z],col:[226*shade*(1+.02*(1-v)),214*shade*(1-.01*(1-v)),192*shade*(1-.03*(1-v))]}});
+// upper teeth: one closed solid per crown, on the approved arch width
+const TW=.84,widths=[.66,.76,.86,.98,1.22,1.22,.98,.86,.76,.66],sum=widths.reduce((a,b)=>a+b),NS=16,NV=12,teeth=[];
+{let t0=-TW;for(let k=0;k<widths.length;k++){const w=2*TW*widths[k]/sum,tc=t0+w/2,half=w/2*1.004;t0+=w;
+ const base=M.bone.length,mid=1-Math.abs(tc)/TW,R=3.5+3*mid;
+ const point=(s,v,back)=>{const t=tc+s*half,x=mx(CX+t*228),yt=top(t)-11,h=61-44*t*t-13*ss(.7,.84,Math.abs(t));
+  // lower edge: gently convex downward, rounding up into a small notch at each neighbour
+  const a=Math.abs(s),rise=R*(.55*a**3+.45*(1-Math.sqrt(Math.max(0,1-a**8)))),y=yt+(h-rise)*v;
+  const arch=.0022*Math.pow(Math.abs(t)/TW,4),convex=.0013*(1-Math.sqrt(Math.max(0,1-.92*s*s))),edge=.0012*Math.pow(Math.max(0,(v-.72)/.28),2);
+  let z=zl(x)-.0007-arch-convex-edge-.0012*(1-ss(0,.3,v));if(back)z=zl(x)-.0044-arch;
+  return[x,my(y),z]};
+ const col=(s,v,back)=>{const t=tc+s*half,occ=(.62+.38*ss(.02,.36,v))*(1-.62*ss(.42,.86,Math.abs(t)))*(1-.08*ss(.75,1,Math.abs(s)))*(1-.03*Math.sin(k*2.1))*(back?.55:1),tip=ss(.72,1,v);
+  return[(232-6*tip)*occ,(221-3*tip)*occ,(200+6*tip)*occ]};
+ const add=(s,v,back)=>{const open=point(s,v,back),r=[mx(CX+tc*228),my(line(tc)),zl(mx(CX+tc*228))-.006];
+  M.pos.push(...r);M.mpos.push(...open.map((c,e)=>c-r[e]));M.nor.push(0,0,0);M.mnor.push(0,0,0);M.col.push(...col(s,v,back).map(c=>Math.pow(c/255,2.2)));M.bone.push(head);return M.bone.length-1};
+ const F0=[],B=[];for(let j=0;j<=NV;j++)for(let i=0;i<=NS;i++){const s=Math.sin((i/NS*2-1)*Math.PI/2),v=j/NV;F0.push(add(s,v,false))}
+ for(let j=0;j<=NV;j++)for(let i=0;i<=NS;i++){const s=Math.sin((i/NS*2-1)*Math.PI/2),v=j/NV;B.push(add(s,v,true))}
+ const at=(g,i,j)=>g[j*(NS+1)+i],tri=[],quad=(a,b,c,d)=>tri.push(a,b,c,a,c,d);
+ for(let j=0;j<NV;j++)for(let i=0;i<NS;i++){quad(at(F0,i,j),at(F0,i,j+1),at(F0,i+1,j+1),at(F0,i+1,j));quad(at(B,i,j),at(B,i+1,j),at(B,i+1,j+1),at(B,i,j+1))}
+ for(let i=0;i<NS;i++){quad(at(F0,i,NV),at(B,i,NV),at(B,i+1,NV),at(F0,i+1,NV));quad(at(F0,i,0),at(F0,i+1,0),at(B,i+1,0),at(B,i,0))}
+ for(let j=0;j<NV;j++){quad(at(F0,0,j),at(B,0,j),at(B,0,j+1),at(F0,0,j+1));quad(at(F0,NS,j),at(F0,NS,j+1),at(B,NS,j+1),at(B,NS,j))}
+ // smooth normals from the open shape, so light models the labial curve and bevel
+ const op=i=>[0,1,2].map(e=>M.pos[i*3+e]+M.mpos[i*3+e]);
+ for(let q=0;q<tri.length;q+=3){const [a,b,c]=[tri[q],tri[q+1],tri[q+2]].map(op),u=b.map((v,e)=>v-a[e]),w2=c.map((v,e)=>v-a[e]),n=[u[1]*w2[2]-u[2]*w2[1],u[2]*w2[0]-u[0]*w2[2],u[0]*w2[1]-u[1]*w2[0]];for(const i of [tri[q],tri[q+1],tri[q+2]])for(let e=0;e<3;e++)M.nor[i*3+e]+=n[e]}
+ for(let i=base;i<M.bone.length;i++){const h=Math.hypot(M.nor[i*3],M.nor[i*3+1],M.nor[i*3+2])||1;for(let e=0;e<3;e++)M.nor[i*3+e]/=h}
+ M.idx.push(...tri);
+ teeth.push({tc,half,front:F0.map(op),back:B.map(op),tri:tri.map(i=>i-base),edge:[...Array(NS+1)].map((_,i)=>op(at(F0,i,NV))),fn:F0.map(i=>M.nor[i*3+2])})}}
+fs.writeFileSync('teeth.json',JSON.stringify({NS,NV,teeth}));
 // laugh creases at the corners of the smile: they sit flat at rest and open up when she laughs
 for(const s of [1,-1])grid(8,1,(t,v)=>{const u=(t+1)/2,x0=mx(CX+s*.98*228),y0=my(line(s*.98)),x=x0+s*.022*u,y=y0-.012*u-.005*Math.sin(Math.PI*u),dy=(v-.5)*.0016*(1-.5*u);
  return{rest:[x0,y0,zl(x0)-.003],open:[x,y+dy,zl(x)+.0006],col:[112,64,50]}});
