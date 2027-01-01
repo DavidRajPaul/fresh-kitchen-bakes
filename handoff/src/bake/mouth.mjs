@@ -52,7 +52,7 @@ const grid=(nu,nv,f)=>{const base=M.bone.length;for(let j=0;j<=nv;j++)for(let i=
  for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=base+j*(nu+1)+i,b=a+nu+1;M.idx.push(a,b,a+1,a+1,b,b+1)}};
 const lerp=(a,b,f)=>a.map((c,e)=>c+(b[e]-c)*f),hide=t=>{const x=mx(CX+t*228);return[x,my(line(t)),zl(x)-.006]};
 grid(48,16,(t,v)=>{const x=mx(CX+t*228),pad=5*(1-t**8),yt=top(t)-pad,yb=bot(t)+pad,z=zl(x)-.0012-.0065*Math.sin(Math.PI*Math.min(.95,Math.max(.05,v)))**.6;
- let col=lerp([78,20,26],[52,12,18],Math.sin(Math.PI*v));const tongue=ss(.72,.95,v)*(1-ss(.2,.6,Math.abs(t)))*.7;col=lerp(col,lerp([122,50,56],[140,70,74],ss(.8,1,v)),tongue);
+ const sh=1-.3*ss(.6,1,Math.abs(t));let col=lerp([46,12,12],[104,44,36],ss(.25,.95,v)).map(c=>c*sh);const tongue=ss(.82,1,v)*(1-ss(.3,.7,Math.abs(t)))*.45;col=lerp(col,[150,80,78],tongue);
  return{rest:hide(t),open:[x,my(yt+(yb-yt)*v),z],col}});
 grid(120,5,(u,v)=>{const t=u*.84,x=mx(CX+t*228),yt=top(t)-11,h=(53-26*t*t)*(1-.07*Math.pow(Math.abs(Math.sin(t*9.5)),.6));
  const f=(u+1)/2*8,k=Math.min(7,Math.floor(f)),fr=f-k,gap=1-ss(.02,.16,Math.min(fr,1-fr)),bite=1-ss(.45,.9,Math.abs(u))*.45,gum=ss(0,.6,v),fade=1-.5*ss(.6,.9,Math.abs(u))-.25*ss(.8,1,Math.abs(u));
