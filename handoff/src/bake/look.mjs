@@ -22,6 +22,10 @@ const forehead=(x,y)=>(1-ss(.75,1,Math.hypot((x-CX)/225,(y-330)/165)));
 // her left-of-picture fringe was a carved strand that sank into the forehead: below this hairline is plain skin, above it plain hair
 const hair=spline([[235,372],[300,305],[380,245],[460,197],[540,158],[620,112],[700,70]]);
 const fringe=(x,y)=>x<235||x>700||y>430?0:ss(hair(x)-5,hair(x)+5,y)*(1-ss(640,700,x));
+const hairline=spline([[255,345],[300,302],[380,262],[470,224],[560,190],[640,154],[700,126],[745,100],[772,88],[800,108],[860,160],[930,225],[1000,300],[1050,385]]);
+// colour map fitted to the reference (broad warmth and soft shading only, no detail); written by tonefit.py
+const TM=fs.existsSync('tonemap.json')?JSON.parse(fs.readFileSync('tonemap.json')):null;
+const toneAt=(x,y)=>{if(!TM)return[1,1,1];const u=Math.min(TM.nx-1.001,Math.max(0,(x-TM.x0)/TM.step)),v=Math.min(TM.ny-1.001,Math.max(0,(y-TM.y0)/TM.step)),i=u|0,j=v|0,a=u-i,b=v-j,g=(p,q)=>TM.m[q*TM.nx+p];return[0,1,2].map(e=>lerp(lerp(g(i,j)[e],g(i+1,j)[e],a),lerp(g(i,j+1)[e],g(i+1,j+1)[e],a),b))};
 // old painted eye white showed beside the inner eye corners
 const corner=(x,y)=>both(x,x=>1-ss(.75,1,Math.hypot((x-508)/34,(y-642)/46)));
 // where the picture shows plain skin, as a front-view outline
@@ -59,13 +63,16 @@ for(const pass of [0])for(const f of F){const uv=f.map(i=>[o.uv[i*2]*base.w,o.uv
   const face=head2&&p[2]>0&&inFace(ax,ay),out=head2&&!face,sideHair=out&&p[2]>.031&&ay>250&&ay<880&&Math.abs(ax-CX)>395&&(ay>420||lum0<170),pearl=lum0>140&&Math.hypot(Math.abs(ax-CX)-567,ay-828)<22,ear=out&&!sideHair&&!pearl&&inEar(ax,ay)&&(skin||lum0>120);
   if(sideHair){const t=1+.16*Math.sin(ax*.13+ay*.05);rgb=[44*t,28*t,21*t];skin=false}
   else if(head2&&!pearl&&(face||ear||skin)){const c=smoothTone();if(c){rgb=c;skin=true;const flat=ss(1,1.35,Math.hypot((ax-CX)/340,(ay-950)/300));for(let e=0;e<3;e++)outN[i*4+e]=lerp(outN[i*4+e],[128,128,255][e],flat);const q=(((y+.5)/base.h*rm.h)|0)*rm.w+(((x+.5)/base.w*rm.w)|0);outR[q*4+1]=168;outR[q*4+2]=0}}
-  let isHair=false;if(skin){const r=p[2]>.03&&p[1]>.72?ratio(X(p[0]),Y(p[1])):mean;rgb=rgb.map((v,e)=>v*r[e])}
+  let isHair=false;if(skin){const tm=toneAt(X(p[0]),Y(p[1])),tw=ss(-.005,.025,p[2])*(1-.8*ss(1100,1190,Y(p[1]))),r=(p[2]>.03&&p[1]>.72?ratio(X(p[0]),Y(p[1])):mean).map((v,e)=>v*lerp(1,tm[e],tw));rgb=rgb.map((v,e)=>v*r[e])}
   else if(p[1]>.74){const lum=.3*rgb[0]+.59*rgb[1]+.11*rgb[2];if(lum<105){const h=[lum*1.3,lum*.85,lum*.6];rgb=rgb.map((v,e)=>lerp(v,h[e],.85)*.88);isHair=true}}
+  const over=p[2]>.015&&p[1]>.72&&hx>255&&hx<1050&&hy<480?1-ss(hairline(hx)-6,hairline(hx)+7,hy):0;
+  if(over>0&&(skin||lum0<110)){const t=1+.18*Math.sin(hx*.09+hy*(hx<772?.17:-.17));rgb=rgb.map((v,e)=>lerp(v,[44,28,21][e]*t,over));for(let e=0;e<3;e++)outN[i*4+e]=lerp(outN[i*4+e],[128,128,255][e],over);if(over>.5)isHair=true}
   if(isHair){const q=(((y+.5)/base.h*rm.h)|0)*rm.w+(((x+.5)/base.w*rm.w)|0);outR[q*4+1]=Math.max(outR[q*4+1],215)}
   for(let e=0;e<3;e++)outB[i*4+e]=Math.min(255,Math.max(0,Math.round(rgb[e])))}}
 for(const f of F){const pts=f.map(i=>P(i));if(!pts.every(p=>p[2]>.02&&inFace(X(p[0]),Y(p[1]))&&Y(p[1])<470))continue;const q=f.map(i=>tone[wid[i]]);if(q.some(v=>!v))continue;
  const uv=f.map(i=>[o.uv[i*2]*base.w,o.uv[i*2+1]*base.h]),xs=uv.map(a=>a[0]),ys=uv.map(a=>a[1]);if(Math.max(...xs)-Math.min(...xs)>300||Math.max(...ys)-Math.min(...ys)>300)continue;
- const r=pts.map(p=>ratio(X(p[0]),Y(p[1]))),cv=q.map((c,j)=>c.map((v,e)=>v*r[j][e])),mix=w=>[0,1,2].map(e=>cv[0][e]*w[0]+cv[1][e]*w[1]+cv[2][e]*w[2]);
+ const r=pts.map(p=>{const tm=toneAt(X(p[0]),Y(p[1]));return ratio(X(p[0]),Y(p[1])).map((v,e)=>v*lerp(1,tm[e],1-.8*ss(1100,1190,Y(p[1]))))}),cv=q.map((c,j)=>c.map((v,e)=>v*r[j][e])),mix=w=>[0,1,2].map(e=>cv[0][e]*w[0]+cv[1][e]*w[1]+cv[2][e]*w[2]);
+ const hz=pts.map(p=>Y(p[1])<hairline(X(p[0]))+10);if(hz.some(v=>v))continue;
  for(let y=Math.floor(Math.min(...ys))-1;y<=Math.max(...ys)+1;y++)for(let x=Math.floor(Math.min(...xs))-1;x<=Math.max(...xs)+1;x++){if(x<0||y<0||x>=base.w||y>=base.h)continue;const [a,b,c]=uv,den=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]);let inside=true,bw=[1/3,1/3,1/3];
   if(Math.abs(den)>1e-6){const px=x+.5,py=y+.5,l0=((b[1]-c[1])*(px-c[0])+(c[0]-b[0])*(py-c[1]))/den,l1=((c[1]-a[1])*(px-c[0])+(a[0]-c[0])*(py-c[1]))/den;inside=Math.min(l0,l1,1-l0-l1)>-.02;bw=[l0,l1,1-l0-l1]}
   if(inside){const col=mix(bw);done[y*base.w+x]=1;for(let e=0;e<3;e++)outB[(y*base.w+x)*4+e]=Math.min(255,Math.max(0,Math.round(col[e])))}}}
@@ -151,7 +158,17 @@ const onSkin=(P,width,lift,tone,off=0)=>{const NS=60,R=8,start=locks.bone.length
   for(let r=0;r<R;r++){const a=r/R*2*Math.PI,ca=Math.cos(a),sa=Math.sin(a),px=c[0]+nx*ca*w/2,py=c[1]+ny*ca*w/2,streak=.5+.5*Math.sin(a*3+t*9+off),zr=zAt(px,py);
    locks.pos.push(mx(px),my(py),(zr>0?zr:z0)+lift+(sa+1)*w*.16/K);const nn=[nx*ca*.6,-ny*ca*.6,.5+sa],h=Math.hypot(...nn);locks.nor.push(...nn.map(v=>v/h));locks.col.push(...srgb([(42+22*streak)*tone,(23+12*streak)*tone,(15+7*streak)*tone]));locks.bone.push(head)}}
  for(let i=0;i<NS;i++)for(let r=0;r<R;r++){const a=start+i*R+r,b=start+i*R+(r+1)%R;locks.idx.push(a,b,a+R,b,b+R,a+R)}};
-onSkin([[700,92],[640,132],[575,186],[505,222],[432,247],[362,262],[315,278]],30,.0011,1,0);
-onSkin([[690,80],[628,118],[560,156],[480,196],[402,244],[345,278],[312,290]],44,.0009,.9,1.7);
-onSkin([[668,104],[600,150],[540,184],[480,204],[425,222]],13,.0016,1.12,3.1);
+onSkin([[778,62],[742,112],[680,156],[596,192],[508,222],[428,246],[358,264],[308,296]],46,.0009,.95,0);
+onSkin([[772,70],[748,130],[690,180],[610,214],[528,234],[452,248]],30,.0012,1,1.7);
+onSkin([[758,82],[712,144],[650,190],[576,222],[505,240]],13,.0017,1.12,3.1);
+onSkin([[740,80],[668,128],[578,170],[488,206],[402,240],[334,290]],40,.0008,.9,4.2);
+onSkin([[770,62],[806,112],[866,168],[940,230],[1010,306],[1070,390],[1100,470]],34,.0009,.95,2.4);
+onSkin([[774,74],[812,140],[880,205],[952,262],[1000,320]],12,.0015,1.1,.8);
+// the eyelid patches take their colour from the finished skin beside them, or their outline shows as a ring
+{const uvOf=new Array(W);for(let i=N-1;i>=0;i--)uvOf[wid[i]]=[o.uv[i*2],o.uv[i*2+1]];
+ for(const ey of o.eyes)for(const r of ey.rim){let best=0,d=1e9;for(let k=0;k<W;k++){const q=(wp[k][0]-r[0])**2+(wp[k][1]-r[1])**2+(wp[k][2]-r[2])**2;if(q<d){d=q;best=k}}
+  const [u,v]=uvOf[best],cx=u*base.w|0,cy=v*base.h|0,a=[0,0,0];let n=0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const j=((cy+dy)*base.w+cx+dx)*4;if(j<0||j>=outB.length)continue;for(let e=0;e<3;e++)a[e]+=outB[j+e];n++}
+  for(let e=0;e<3;e++)r[7+e]=Math.pow(a[e]/n/255,2.2)}
+ // neighbouring samples are evened out so the closed lid shows no vertical streaks
+ for(let it=0;it<12;it++)for(const ey of o.eyes){const c=ey.rim.map(r=>r.slice(7,10)),n=c.length;ey.rim.forEach((r,i)=>{for(let e=0;e<3;e++)r[7+e]=(c[i][e]*2+c[(i+1)%n][e]+c[(i+n-1)%n][e])/4})}}
 fs.writeFileSync('bake-look.json',JSON.stringify({...o,brows,locks}));console.log('brow verts',brows.bone.length,'lock verts',locks.bone.length);

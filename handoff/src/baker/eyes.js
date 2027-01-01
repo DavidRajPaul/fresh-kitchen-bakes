@@ -9,15 +9,15 @@ export const SHAPE={ // face space, mirrored left and right; u is the distance f
  shut:{inner:.8362,outer:.8376,dip:.0055},
  iris:.0113,pupil:.0064,
  // lid margins traced on the reference laugh panel (1260 px close-up, image-left eye)
- upper:[[230,600],[248,556],[265,536],[300,509],[345,495],[390,499],[420,514],[445,539],[465,578],[478,618],[487,652]],
- lower:[[230,600],[250,637],[300,665],[360,677],[420,674],[487,652]],
+ upper:[[230,600],[248,556],[265,536],[300,509],[345,495],[390,499],[420,514],[452,533],[472,562],[482,594],[486,617],[488,636]],
+ lower:[[230,600],[250,637],[300,665],[360,677],[420,674],[454,668],[475,659],[485,648],[488,636]],
  lashes:[[234,585,204,578],[236,576,198,563],[239,566,197,544],[243,556,200,528],[249,545,209,511],[256,535,220,497],[264,526,233,486],[274,517,248,477],[286,509,266,470],[300,501,288,467]]
 };
 // monotone curve through traced points, given and answered in face units
 const K0=6859,curve=P=>{const n=P.length,h=[],d=[],m=[];for(let i=0;i<n-1;i++){h[i]=P[i+1][0]-P[i][0];d[i]=(P[i+1][1]-P[i][1])/h[i]}m[0]=d[0];m[n-1]=d[n-2];for(let i=1;i<n-1;i++)m[i]=d[i-1]*d[i]<=0?0:2/(1/d[i-1]+1/d[i]);
  return u=>{const x=628.5-u*K0;let y;if(x<=P[0][0])y=P[0][1];else if(x>=P[n-1][0])y=P[n-1][1];else{let i=0;while(x>P[i+1][0])i++;const t=(x-P[i][0])/h[i],t2=t*t,t3=t2*t;y=P[i][1]*(2*t3-3*t2+1)+h[i]*m[i]*(t3-2*t2+t)+P[i+1][1]*(-2*t3+3*t2)+h[i]*m[i+1]*(t3-t2)}return .8417-(y-594)/K0}};
 const UPPER=curve(SHAPE.upper),LOWER=curve(SHAPE.lower);
-SHAPE.open.inner=[(628.5-487)/K0,.8417-(652-594)/K0];SHAPE.open.outer=[(628.5-230)/K0,.8417-(600-594)/K0];
+SHAPE.open.inner=[(628.5-488)/K0,.8417-(636-594)/K0];SHAPE.open.outer=[(628.5-230)/K0,.8417-(600-594)/K0];
 function irisTexture(){
  const N=512,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),C=N/2,R=N*.46;
  x.fillStyle='#ded4ce';x.fillRect(0,0,N,N);
@@ -56,7 +56,7 @@ class Eye{
   this.up=rim.map(r=>clamp(sin(r.a)*3));
   for(let i=0;i<N;i++)for(let k=0;k<K;k++){const s=this.s[k],o=(i*K+k)*3,t=smooth((s-.4)/.6);let m=1,warm=[1,1,1];
     if(s<=0){warm=[.92,.62,.56];m=.8}
-    const crease=this.up[i]*Math.exp(-(((s-.3)/.07)**2))*max(0,sin(rim[i].a));m*=1-.24*crease;
+    const crease=this.up[i]*Math.exp(-(((s-.3)/.07)**2))*max(0,sin(rim[i].a));m*=1-.24*crease*smooth((cos(rim[i].a)+.6)/.6);
     m*=1-.12*Math.exp(-max(0,s)/.12);
     for(let e=0;e<3;e++)c[o+e]=lerp(sm[i][e],cs[i][e],t)*m*warm[e]}
   for(let i=0;i<N;i++)for(let k=0;k<K-1;k++){const a=i*K+k,b=((i+1)%N)*K+k;sgn>0?ix.push(a,a+1,b,b,a+1,b+1):ix.push(a,b,a+1,b,b+1,a+1)}
@@ -108,6 +108,8 @@ class Eye{
     this.pos[o]=sgn*u;this.pos[o+1]=y;this.pos[o+2]=z}}
   this.skin.attributes.position.needsUpdate=true;this.skin.computeVertexNormals();
   const nn=this.skin.attributes.normal;for(let i=0;i<N;i++)for(let k=K-4;k<K;k++){const w=[.25,.5,.8,1][k-K+4],j=i*K+k,n=rim[i].n;const v=[nn.getX(j),nn.getY(j),nn.getZ(j)].map((c,e)=>lerp(c,n[e],w)),l=Math.hypot(...v);nn.setXYZ(j,v[0]/l,v[1]/l,v[2]/l)}
+  // shade the inner corner as one smooth surface, so no ring shows round it
+  for(let i=0;i<N;i++){const r=rim[i],wi=smooth((-cos(r.a)+.35)/.7);if(!wi)continue;for(let k=3;k<K;k++){const j=i*K+k,o=j*3,u=sgn*this.pos[o]-B.u,v=this.pos[o+1]-B.y,e=.001,fx=sgn*(this.face(u+e,v)-this.face(u-e,v))/(2*e),fy=(this.face(u,v+e)-this.face(u,v-e))/(2*e),fl=Math.hypot(fx,fy,1),t=smooth((this.s[k]-.55)/.4),m=[-fx/fl,-fy/fl,1/fl].map((c,q)=>lerp(c,r.n[q],t)),a=wi*.9*smooth((this.s[k]-.02)/.16)*(1-b),v3=[nn.getX(j),nn.getY(j),nn.getZ(j)].map((c,q)=>lerp(c,m[q],a)),l=Math.hypot(...v3);nn.setXYZ(j,v3[0]/l,v3[1]/l,v3[2]/l)}}
   const lp=this.lash.attributes.position,sp=this.shade.attributes.position,W=this.W;
   const band=m=>{const P=[[0,1],[.25,17],[.5,26],[.75,34],[.9,38],[1,16]];let i=0;while(i<P.length-2&&m>P[i+1][0])i++;return lerp(P[i][1],P[i+1][1],clamp((m-P[i][0])/(P[i+1][0]-P[i][0])))/K0};
   const front=(u,yy,lift)=>{const z=this.lidZ(u,yy);return (z>0?z:this.face(u-B.u,yy-B.y))+lift};
