@@ -52,12 +52,12 @@ const grid=(nu,nv,f)=>{const base=M.bone.length;for(let j=0;j<=nv;j++)for(let i=
  for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=base+j*(nu+1)+i,b=a+nu+1;M.idx.push(a,b,a+1,a+1,b,b+1)}};
 const lerp=(a,b,f)=>a.map((c,e)=>c+(b[e]-c)*f),hide=t=>{const x=mx(CX+t*228);return[x,my(line(t)),zl(x)-.006]};
 grid(48,16,(t,v)=>{const x=mx(CX+t*228),pad=5*(1-t**8),yt=top(t)-pad,yb=bot(t)+pad,z=zl(x)-.0012-.0065*Math.sin(Math.PI*Math.min(.95,Math.max(.05,v)))**.6;
- let col=lerp([44,10,8],[30,6,6],Math.sin(Math.PI*v));const tongue=ss(.5,.86,v)*(1-ss(.25,.85,Math.abs(t)));col=lerp(col,lerp([112,44,46],[150,80,82],ss(.7,.95,v)),tongue);
+ let col=lerp([78,20,26],[52,12,18],Math.sin(Math.PI*v));const tongue=ss(.72,.95,v)*(1-ss(.2,.6,Math.abs(t)))*.7;col=lerp(col,lerp([122,50,56],[140,70,74],ss(.8,1,v)),tongue);
  return{rest:hide(t),open:[x,my(yt+(yb-yt)*v),z],col}});
-grid(120,5,(u,v)=>{const t=u*.84,x=mx(CX+t*228),yt=top(t)-6,h=(53-26*t*t)*(1-.07*Math.pow(Math.abs(Math.sin(t*9.5)),.6));
- const f=(u+1)/2*8,k=Math.min(7,Math.floor(f)),fr=f-k,gap=1-ss(.02,.16,Math.min(fr,1-fr)),bite=1-ss(.45,.9,Math.abs(u))*.45,gum=ss(0,.6,v);
+grid(120,5,(u,v)=>{const t=u*.84,x=mx(CX+t*228),yt=top(t)-11,h=(53-26*t*t)*(1-.07*Math.pow(Math.abs(Math.sin(t*9.5)),.6));
+ const f=(u+1)/2*8,k=Math.min(7,Math.floor(f)),fr=f-k,gap=1-ss(.02,.16,Math.min(fr,1-fr)),bite=1-ss(.45,.9,Math.abs(u))*.45,gum=ss(0,.6,v),fade=1-.5*ss(.6,.9,Math.abs(u))-.25*ss(.8,1,Math.abs(u));
  const z=zl(x)-.001-.0012*v*v-.0009*gap;
- const shade=(1-.2*gap)*bite*(.8+.2*v)*(1-.04*Math.sin(k*2.3))*(1-.05*Math.sin(u*11.3+k));
+ const shade=(1-.2*gap)*bite*fade*(.8+.2*v)*(1-.04*Math.sin(k*2.3))*(1-.05*Math.sin(u*11.3+k));
  return{rest:hide(t),open:[x,my(yt+h*v),z],col:[226*shade*(1+.02*(1-v)),214*shade*(1-.01*(1-v)),192*shade*(1-.03*(1-v))]}});
 // laugh creases at the corners of the smile: they sit flat at rest and open up when she laughs
 for(const s of [1,-1])grid(8,1,(t,v)=>{const u=(t+1)/2,x0=mx(CX+s*.98*228),y0=my(line(s*.98)),x=x0+s*.022*u,y=y0-.012*u-.005*Math.sin(Math.PI*u),dy=(v-.5)*.0016*(1-.5*u);
