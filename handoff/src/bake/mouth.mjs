@@ -31,7 +31,8 @@ const onSlit=new Set();for(const [i,j] of edge.values())if(i!==j){onSlit.add(i);
 const move=V.map((v,i)=>{const [x,y,z]=v.p;if(z<.03)return[0,0,0];const t=T(x),Xp=X(x),Yp=Y(y),d=Yp-line(t),up=v.side?v.side<0:d<0;let dy=0,dx=0,dz=0;
  const lipT=Math.max(-1,Math.min(1,t));
  if(up){const a=Math.max(0,-d),w=1-ss(25,120,a),far=ss(0,90,a),lip=top(lipT)-line(lipT),soft=-30*Math.max(0,1-(t/1.35)**2);if(Math.abs(t)<1.35)dy=(lip*(1-far)+soft*far)*w}
- else{const a=Math.max(0,d),w=1-ss(55,275,a),far=ss(0,130,a),lip=bot(lipT)-line(lipT),jaw=100*Math.max(0,1-(t/1.4)**2);if(Math.abs(t)<1.4){dy=(lip*(1-far)+jaw*far)*w;dz=-.0022*Math.min(1,dy/100)}}
+ else{const a=Math.max(0,d),w=1-ss(55,275,a),far=ss(0,130,a),lip=bot(lipT)-line(lipT),jaw=100*Math.max(0,1-(t/1.4)**2);if(Math.abs(t)<1.4){dy=(lip*(1-far)+jaw*far)*w;dz=-.0022*Math.min(1,dy/100)}
+  if(!(a<=0)){const chin=62*ss(30,170,a)*(1-ss(330,430,a))*Math.max(0,1-(t/1.35)**2);dy+=chin;dx*=1;dz-=.0009*Math.min(1,chin/62)}}
  if(v.side&&onSlit.has(i)===false){}
  for(const s of [-1,1]){const c=Math.hypot(Xp-(CX+s*262),Yp-862),w=1-ss(0,150,c);dy-=11*w;dx+=s*5*w}
  return[dx/K,-dy/K,dz]});
@@ -56,10 +57,10 @@ grid(48,16,(t,v)=>{const x=mx(CX+t*228),pad=5*(1-t**8),yt=top(t)-pad,yb=bot(t)+p
 grid(120,5,(u,v)=>{const t=u*.84,x=mx(CX+t*228),yt=top(t)-6,h=(53-26*t*t)*(1-.05*Math.abs(Math.sin(t*13)))*(1-ss(.74,.84,Math.abs(t))*.7);
  const f=(u+1)/2*8,k=Math.min(7,Math.floor(f)),fr=f-k,gap=1-ss(.02,.16,Math.min(fr,1-fr)),bite=1-ss(.45,.9,Math.abs(u))*.45,gum=ss(0,.6,v);
  const z=zl(x)-.001-.0012*v*v-.0009*gap;
- const shade=(1-.2*gap)*bite*(1-.22*gum)*(1-.04*Math.sin(k*2.3));
- return{rest:hide(t),open:[x,my(yt+h*v),z],col:[224*shade,213*shade,196*shade]}});
+ const shade=(1-.2*gap)*bite*(.8+.2*v)*(1-.04*Math.sin(k*2.3))*(1-.05*Math.sin(u*11.3+k));
+ return{rest:hide(t),open:[x,my(yt+h*v),z],col:[226*shade*(1+.02*(1-v)),214*shade*(1-.01*(1-v)),192*shade*(1-.03*(1-v))]}});
 // laugh creases at the corners of the smile: they sit flat at rest and open up when she laughs
-for(const s of [1,-1])grid(8,1,(t,v)=>{const u=(t+1)/2,x0=mx(CX+s*.98*228),y0=my(line(s*.98)),x=x0+s*.016*u,y=y0-.009*u-.004*Math.sin(Math.PI*u),dy=(v-.5)*.0009*(1-.6*u);
- return{rest:[x0,y0,zl(x0)-.003],open:[x,y+dy,zl(x)+.0006],col:[132,78,62]}});
+for(const s of [1,-1])grid(8,1,(t,v)=>{const u=(t+1)/2,x0=mx(CX+s*.98*228),y0=my(line(s*.98)),x=x0+s*.022*u,y=y0-.012*u-.005*Math.sin(Math.PI*u),dy=(v-.5)*.0016*(1-.5*u);
+ return{rest:[x0,y0,zl(x0)-.003],open:[x,y+dy,zl(x)+.0006],col:[112,64,50]}});
 Object.assign(o,{pos:V.flatMap(v=>v.p),nor:V.flatMap(v=>v.n),uv:V.flatMap(v=>v.uv),J:V.flatMap(v=>v.J),W:V.flatMap(v=>v.W),mpos:V.flatMap(v=>v.m),mnor:V.flatMap(v=>v.mn),idx:F.flat(),tint,laugh:L,mouth:M});
 fs.writeFileSync('bake-new.json',JSON.stringify(o));console.log('verts',V.length,'tris',F.length);
