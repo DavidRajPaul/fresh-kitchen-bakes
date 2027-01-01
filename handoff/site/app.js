@@ -26,6 +26,7 @@ const chapters=[
  ['jamun',85,165,210,18,.91,345,148,-10,.76,.53],
  ['pistachio',77,280,64,-14,.8,277,407,4,.83,.62]]}
 ]
+const built=[0,0,0] // how far each treat has come together; it never comes apart again until the page reloads
 let activeChapter=0,lastPhase=-1,progress=0,target=0,length=1,raf=0,prior=performance.now(),visible=true
 const scenes=chapters.map((c,i)=>{
  const group=document.createElement('div');group.className='food-scene';group.setAttribute('aria-hidden','true');rig.append(group)
@@ -52,10 +53,10 @@ function render(p,now){
  scenes.forEach(({group,sprites,plate},i)=>{
  const rel=p-i,enter=i===0?1:between(rel,-.035,.015),exit=i===2?0:between(rel,.86,.99)
  const opacity=enter*(1-exit)
+ const q=built[i]=r?1:Math.max(built[i],clamp(rel))
  group.style.opacity=opacity;group.style.visibility=opacity>.002?'visible':'hidden'
  group.style.transform='translate3d('+((-1+enter)*70+exit*75)+'px,'+(-exit*34)+'px,0) scale('+(1-.10*exit-.055*(1-enter))+')'
  if(opacity<=.002)return
- const q=r?1:clamp(rel)
  const finish=between(q,.02,.77)
  if(plate){plate.style.opacity=between(q,.08,.45);plate.style.transform='translate(-50%,-50%) scale('+(.72+.28*finish)+')'}
  sprites.forEach(({img,data,j})=>{

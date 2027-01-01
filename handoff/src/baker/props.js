@@ -48,6 +48,6 @@ export function makeCounter(){const g=new THREE.Group(),K=COUNTER,b=(w,h,d,x,y,z
  {const st=()=>mat(0x8d949b,.4,.45),q=padBasis(TAB.up,TAB.yaw),n=V(...TAB.up).normalize(),top=V(...TAB.c).addScaledVector(n,-.0074-.0008-.0018),cy=(a,b2,h,m2)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(a,b2,h,40),m2);g.add(m);return m};
   cy(.031,.033,.0045,st()).position.set(top.x,K.top+.00225,top.z);cy(.0085,.012,top.y-K.top-.003,st()).position.set(top.x,(top.y+K.top)/2,top.z);
   const c=slab(.058,.070,.0028,.008,st());c.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(V(1,0,0),-Math.PI/2));c.position.copy(top);g.add(c)}return g}
-export const TAB={w:.1096,face:.0037,c:[-.048,COUNTER.top+COUNTER.riser+.0074+.004,.212],up:[-.2,1,-.2],yaw:-.3,lp:[.6,-.8,-.5]};
+export const TAB={w:.1096,face:.0037,c:[-.048,COUNTER.top+COUNTER.riser+.0074+.004,.212],up:[-.2,1,-.2],yaw:-.3,lp:[0.799,-0.835,-0.529]};
 // tablet lying in the notepad's axes (y out of the screen, z towards her); `c` is the middle of the screen
 export function placeTablet(o,c,q){o.position.copy(c).addScaledVector(V(0,1,0).applyQuaternion(q),-TAB.face);o.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(V(1,0,0),-Math.PI/2))}
