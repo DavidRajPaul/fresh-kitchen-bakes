@@ -38,5 +38,5 @@ Then stop and wait for my approval.
 AFTER I APPROVE, one step at a time, waiting for my OK after each:
 A. The same laugh from front, three-quarter and side, plus the resting face from the same three angles, aligned so they overlay.
 B. Four blink frames: open, one third closed, two thirds closed, closed. Only the lids move.
-C. Tell me how to get this into a real 3D model. My current model has a closed painted mouth, no face bones and no blendshapes, so the laugh needs real geometry (blendshapes mouthSmile, jawOpen, cheekRaise, browUp, with mouth interior, teeth and tongue). Do not paste a picture over the face. Do not use Blender. Tell me the tool and any cost before anything is generated.
+C. Tell me how to get this into a real 3D model. My source model from Tripo has no face bones or blendshapes (my web version now has one `laugh` morph target built in code), so a better laugh needs real geometry (blendshapes mouthSmile, jawOpen, cheekRaise, browUp, with mouth interior, teeth and tongue). Do not paste a picture over the face. Do not use Blender. Tell me the tool and any cost before anything is generated.
 Code and model are here: https://github.com/DavidRajPaul/fresh-kitchen-bakes/tree/claude/project-thread-c6441s/handoff

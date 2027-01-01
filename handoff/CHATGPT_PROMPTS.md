@@ -1,5 +1,7 @@
 # Prompts for ChatGPT: the Fresh Kitchen Bakes baker
 
+Note: written before the measured face rebuild. The web model now has a `laugh` morph target (see README.md), so prompt 5 applies only to further polish.
+
 ## How to use these
 
 * **Prompts 1 to 4 make pictures.** Attach the files named under each one to ChatGPT.

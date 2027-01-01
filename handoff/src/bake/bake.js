@@ -2,11 +2,11 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {GLTFExporter} from 'three/examples/jsm/exporters/GLTFExporter.js';
-import {installEyes,SHAPE} from './eyes_b.js';
-Object.assign(SHAPE,{cut:{u:.0378,y:.8424,ru:.0238,ry:.0160},ball:{u:.0355,y:.8417,r:.0215,lid:1.07,sink:-.0022},open:{inner:[.0186,.8368],outer:[.0560,.8458],up:.0122,low:.0092,pu:.95,pl:1.05,skew:-.10},iris:.0108,pupil:.0053});import {Poser,addForearmTwist} from './pose.js';
+import {installEyes,SHAPE} from './eyes_b.js';import {warpHead} from './warp.js';
+Object.assign(SHAPE,{cut:{u:.0384,y:.8420,ru:.0238,ry:.0170},ball:{u:.0355,y:.8417,r:.0215,lid:1.07,sink:-.0022},open:{inner:[.0199,.8338],outer:[.0568,.8413],up:.0163,low:.0080,pu:.92,pl:1.0,skew:-.08},iris:.0116,pupil:.0068});import {Poser,addForearmTwist} from './pose.js';
 import {evenThumbColour,raisedThumb,smoothThumbTips} from './thumb.js';import {addNails} from './nails.js';
 const thumbs=p=>{for(const [S,s] of [['Left',1],['Right',-1]]){p.arm(S,[.27*s,-1,.03],[.12*s,-1,.25]);p.wrist(S,[.04*s,-1,.2],[-s,0,.1]);p.curl(S,.22,.2)}p.arm('Right',[-.42,-.95,.35],[.34,.38,.86]);p.wrist('Right',[.45,.3,.84],[.88,-.12,-.44]);p.fist('Right');p.aim('RightHandThumb1','RightHandThumb2',[-.05,.85,.4]);p.aim('RightHandThumb2','RightHandThumb3',[-.05,1,.08]);p.aim('RightHandThumb3','RightHandThumb4',[-.08,1,-.12]);p.rot('Head',[0,0,1],-.06)};
-window.bake=async url=>{const g=(await new GLTFLoader().loadAsync(url)).scene;let mesh;g.traverse(o=>{if(o.isMesh)mesh=o});addForearmTwist(g,mesh);const p=new Poser(g,mesh);
+window.bake=async url=>{const g=(await new GLTFLoader().loadAsync(url)).scene;let mesh;g.traverse(o=>{if(o.isMesh)mesh=o});addForearmTwist(g,mesh);const p=new Poser(g,mesh);warpHead(mesh);
  // eyes: cut the holes and record the rim and skin colours the lids need
  const cols=[],life=installEyes(mesh);smoothThumbTips(mesh);evenThumbColour(mesh);p.reset();thumbs(p);p.twist();raisedThumb(mesh,p);p.reset();p.twist();
  const G=mesh.geometry,P=G.attributes.position,N=G.attributes.normal,mp=G.morphAttributes.position,mn=G.morphAttributes.normal;

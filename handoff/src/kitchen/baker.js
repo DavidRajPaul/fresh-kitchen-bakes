@@ -22,14 +22,14 @@ export function createBaker(scene,calm){
  async function load(){
   try{
    const gltf=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL('assets/baker/baker.glb',document.baseURI).href);
-   const g=gltf.scene;let mesh,nails;g.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;if(o.material.vertexColors)nails=o;else mesh=o});
+   const g=gltf.scene;let mesh,nails,mouth;g.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;if(o.material.name==='nails')nails=o;else if(o.material.name==='mouth')mouth=o;else mesh=o});
    const here=new Group();here.add(g);const poser=new Poser(g,mesh),life=restoreEyes(g.userData.eyes,g,poser.b.Head);life.squintTo=.05;
    const pad=makePad(),pen=makePen(GRIPS.pen.r),eraser=makeEraser(),tablet=makeTablet(),stand=makeCounter();
    for(const m of [...stand.children])if(m.geometry?.type==='BoxGeometry')stand.remove(m);// the kitchen has the counter; keep only the tablet's foot
    const page=new Mesh(new PlaneGeometry(.082,.112),new MeshBasicMaterial({map:inkTex,transparent:true}));page.rotation.x=-Math.PI/2;page.position.y=.00035;pad.add(page);
    const act=new Act(poser,GRIPS,pad,pen,eraser);act.tablet=tablet;body.add(g,pad,pen,eraser);group.add(tablet,stand);
    group.traverse(o=>{for(const m of [].concat(o.material||[]))m.toneMapped=false});
-   ready={g,mesh,nails,life,act,poser,pad};
+   ready={g,mesh,nails,mouth,life,act,poser,pad};
   }catch(e){console.error('baker '+(e&&e.stack||e));failed=true}
  }
  function draw(f){const n=f.pose.nib;if(director.turned){director.turned=false;ink.clearRect(0,0,410,560);inkTex.needsUpdate=true}
@@ -52,12 +52,12 @@ export function createBaker(scene,calm){
    // if she can never load, her picture rises from behind the counter instead
    still.visible=failed&&still.userData.ok&&up>0;if(still.visible){still.scale.set(.95,.855,1);still.position.set(home.x,1.22-.7*down,home.z)}
    if(!ready){group.visible=false;return}
-   group.visible=true;const {life,act,poser,mesh,nails,pad}=ready;
+   group.visible=true;const {life,act,poser,mesh,nails,mouth,pad}=ready;
    // pose at the origin, where all her measurements were taken
    group.position.set(0,0,0);group.scale.setScalar(1);body.position.set(0,0,0);group.updateWorldMatrix(true,true);
    if(standing&&up>.75){director.set(state)}else{director.clock=READY}
    const f=director.step(standing&&up>.75?dt:0),k=JSON.stringify(f.look);if(k!==lookKey){const a=f.look;if(!a||!lookKey||lookKey==='null'||abs(a[0]-(JSON.parse(lookKey)||[9])[0])>.05){life.look(a?a[0]:null,a?a[1]:0);lookKey=k}}
-   life.step(dt);const m=min(1,max(0,(f.thumb-.35)/.6)),mi=m*m*(3-2*m);mesh.morphTargetInfluences[0]=mi;if(nails?.morphTargetInfluences)nails.morphTargetInfluences[0]=mi;
+   const happy=min(1,f.pose.joy/.7);for(const o of [mesh,nails,mouth])if(o?.morphTargetInfluences?.length>1)o.morphTargetInfluences[1]=happy;life.joy(happy);life.step(dt);const m=min(1,max(0,(f.thumb-.35)/.6)),mi=m*m*(3-2*m);mesh.morphTargetInfluences[0]=mi;if(nails?.morphTargetInfluences)nails.morphTargetInfluences[0]=mi;
    act.pose(f.t,f.pose);
    if(down>.001){// bent over, looking into the shelf below the counter
     poser.rot('Spine1',[1,0,0],.18*down);poser.rot('Spine2',[1,0,0],.08*down);poser.rot('Head',[1,0,0],(.14+r.nod)*down);poser.rot('Spine1',[0,0,1],r.roll*.45*down);poser.rot('Head',[0,0,1],r.roll*.55*down);poser.rot('Head',[0,1,0],r.yaw*down);

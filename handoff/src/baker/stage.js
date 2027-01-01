@@ -15,7 +15,7 @@ export async function createStage(canvas,modelUrl,{onLost}={}){
  let gltf;try{gltf=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(modelUrl)}catch(e){dead=true;renderer.dispose();renderer.forceContextLoss();throw e}
  const scene=new Scene(),pm=new PMREMGenerator(renderer),room=new RoomEnvironment(),env=pm.fromScene(room);scene.environment=env.texture;scene.environmentIntensity=.5;room.dispose();pm.dispose();
  const sun=new DirectionalLight(0xfff4e6,1.6);sun.position.set(.6,1.8,2);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-.5,right:.5,top:.55,bottom:-.45,near:.5,far:4});sun.shadow.bias=-.0006;sun.shadow.normalBias=.004;sun.shadow.radius=3;sun.target.position.set(0,.55,.1);scene.add(sun,sun.target);
- const g=gltf.scene;scene.add(g);let body,nails;g.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;if(o.material.vertexColors)nails=o;else body=o});body.castShadow=true;body.receiveShadow=false;
+ const g=gltf.scene;scene.add(g);let body,nails,mouth;g.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;if(o.material.name==='nails')nails=o;else if(o.material.name==='mouth')mouth=o;else body=o});body.castShadow=true;body.receiveShadow=false;
  const poser=new Poser(g,body),life=restoreEyes(gltf.scene.userData.eyes,g,poser.b.Head);life.squintTo=.05;
  const pad=makePad(),pen=makePen(GRIPS.pen.r),eraser=makeEraser(),tablet=makeTablet(),counter=makeCounter();scene.add(pad,pen,eraser,tablet,counter);
  [pad,pen,eraser,tablet].forEach(o=>o.traverse(m=>{if(m.isMesh)m.castShadow=true}));counter.traverse(m=>{if(m.isMesh)m.receiveShadow=true});
@@ -43,7 +43,7 @@ export async function createStage(canvas,modelUrl,{onLost}={}){
   restart(state){director.reset(state);hold=2;since=/sending|success|error/.test(state)?99:0;last=null;ink.clearRect(0,0,410,560);inkTex.needsUpdate=true;clock=0;life.look(null);lookKey=''},
   render(state){if(dead||!fit())return;align();const now=performance.now(),raw=clock?now-clock:16;clock=now;let dt=hold>0?(hold--,0):Math.min(.05,raw/1000);if(since<WAIT){since+=dt;dt=0}if(raw<400)pace(raw);
    director.set(state);const f=director.step(dt),k=JSON.stringify(f.look);if(k!==lookKey){const a=f.look;if(!a||!lookKey||lookKey==='null'||Math.abs(a[0]-(JSON.parse(lookKey)||[9])[0])>.05){life.look(a?a[0]:null,a?a[1]:0);lookKey=k}}
-   life.step(dt);const m=Math.min(1,Math.max(0,(f.thumb-.35)/.6)),mi=m*m*(3-2*m);body.morphTargetInfluences[0]=mi;if(nails?.morphTargetInfluences)nails.morphTargetInfluences[0]=mi;
+   const happy=Math.min(1,f.pose.joy/.7);for(const o of [body,nails,mouth])if(o?.morphTargetInfluences?.length>1)o.morphTargetInfluences[1]=happy;life.joy(happy);life.step(dt);const m=Math.min(1,Math.max(0,(f.thumb-.35)/.6)),mi=m*m*(3-2*m);body.morphTargetInfluences[0]=mi;if(nails?.morphTargetInfluences)nails.morphTargetInfluences[0]=mi;
    const report=act.pose(f.t,f.pose),cpu=performance.now()-now;draw(f);renderer.render(scene,cam);api.info={reach:report.arm,cpu,frames:(api.info?.frames||0)+1,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,ms:slow,ratio}},
   frame(name){view=name;if(name==='peek')since=99;counter.visible=tablet.visible=name!=='peek';clock=0},
   pause(){clock=0},

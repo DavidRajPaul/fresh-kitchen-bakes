@@ -3,20 +3,21 @@ import * as THREE from 'three';
 const {sin,cos,abs,sqrt,max,min,PI,atan2,pow}=Math;
 const lerp=(a,b,t)=>a+(b-a)*t,clamp=(v,a=0,b=1)=>min(b,max(a,v)),smooth=t=>{t=clamp(t);return t*t*(3-2*t)};
 export const SHAPE={ // face space, mirrored left and right; u is the distance from the centre line
- cut:{u:.0378,y:.8424,ru:.0238,ry:.0160},
+ cut:{u:.0384,y:.8420,ru:.0238,ry:.0170},
  ball:{u:.0355,y:.8417,r:.0215,lid:1.07,sink:-.0022},
- open:{inner:[.0186,.8368],outer:[.0560,.8458],up:.0122,low:.0092,pu:.95,pl:1.05,skew:-.10},
- iris:.0108,pupil:.0053
+ open:{inner:[.0199,.8338],outer:[.0568,.8413],up:.0163,low:.0080,pu:.92,pl:1.0,skew:-.08},
+ shut:{inner:.8362,outer:.8376,dip:.0055},
+ iris:.0116,pupil:.0068
 };
 function irisTexture(){
  const N=512,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),C=N/2,R=N*.46;
  x.fillStyle='#e9e1d8';x.fillRect(0,0,N,N);
  const disc=(r,f)=>{x.beginPath();x.arc(C,C,r,0,7);x.fillStyle=f;x.fill()};
  let g=x.createRadialGradient(C,C,R*.9,C,C,R*1.06);g.addColorStop(0,'#2b150c');g.addColorStop(.55,'#2b150cee');g.addColorStop(1,'#2b150c00');disc(R*1.06,g);
- g=x.createRadialGradient(C,C,R*.4,C,C,R*.97);g.addColorStop(0,'#43210f');g.addColorStop(.45,'#673719');g.addColorStop(.78,'#552b14');g.addColorStop(1,'#341a0e');disc(R*.95,g);
+ g=x.createRadialGradient(C,C,R*.4,C,C,R*.97);g.addColorStop(0,'#2a140a');g.addColorStop(.45,'#47230f');g.addColorStop(.78,'#3b1c0c');g.addColorStop(1,'#220f07');disc(R*.95,g);
  let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
- x.lineCap='round';for(let i=0;i<260;i++){const a=i/260*2*PI+rnd()*.02,r0=R*(.5+rnd()*.08),r1=R*(.68+rnd()*.22);x.strokeStyle=rnd()>.45?`rgba(190,120,66,${.10+rnd()*.16})`:`rgba(45,20,9,${.08+rnd()*.14})`;x.lineWidth=1+rnd()*1.5;x.beginPath();x.moveTo(C+cos(a)*r0,C+sin(a)*r0);x.lineTo(C+cos(a+.02)*r1,C+sin(a+.02)*r1);x.stroke()}
- g=x.createRadialGradient(C,C+R*.62,0,C,C+R*.62,R*.62);g.addColorStop(0,'#d08a4a66');g.addColorStop(1,'#d08a4a00');x.save();x.beginPath();x.arc(C,C,R*.9,0,7);x.clip();x.fillStyle=g;x.fillRect(0,0,N,N);x.restore();
+ x.lineCap='round';for(let i=0;i<260;i++){const a=i/260*2*PI+rnd()*.02,r0=R*(.5+rnd()*.08),r1=R*(.68+rnd()*.22);x.strokeStyle=rnd()>.45?`rgba(150,86,46,${.10+rnd()*.16})`:`rgba(45,20,9,${.08+rnd()*.14})`;x.lineWidth=1+rnd()*1.5;x.beginPath();x.moveTo(C+cos(a)*r0,C+sin(a)*r0);x.lineTo(C+cos(a+.02)*r1,C+sin(a+.02)*r1);x.stroke()}
+ g=x.createRadialGradient(C,C+R*.62,0,C,C+R*.62,R*.62);g.addColorStop(0,'#a8623255');g.addColorStop(1,'#d08a4a00');x.save();x.beginPath();x.arc(C,C,R*.9,0,7);x.clip();x.fillStyle=g;x.fillRect(0,0,N,N);x.restore();
  const pr=R*SHAPE.pupil/SHAPE.iris;g=x.createRadialGradient(C,C,pr*.94,C,C,pr*1.07);g.addColorStop(0,'#070403');g.addColorStop(1,'#07040300');disc(pr*1.07,g);
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
 // a disc that hugs the eyeball at any size
@@ -74,8 +75,9 @@ class Eye{
  // lid margin in (u,y); th: 0 outer corner, PI/2 top, PI inner corner
  margin(th,b,sq,lift){const O=SHAPE.open,x=cos(th),s=sin(th),m=(x+1)/2,u=lerp(O.inner[0],O.outer[0],m),base=lerp(O.inner[1],O.outer[1],m);
   const lowH=-O.low*pow(abs(s),O.pl)*(1-.1*x),low=lowH*(1-.74*sq)+(.0012*b*abs(s)),upH=O.up*pow(abs(s),O.pu)*(1+O.skew*x)*(1-.10*sq)*(1+.19*this.wide)+lift*abs(s);
-  const meet=lowH*(1-.74*sq)+.0012*abs(s)+.0002;
-  return [u,base+(s>=0?lerp(upH,meet,b):low)]}
+  // closed eyes follow their own curve, dipping in the middle
+  const C=SHAPE.shut,shut=lerp(C.inner,C.outer,m)-C.dip*sin(PI*m);
+  return [u,lerp(base+(s>=0?upH:low),shut-(s<0?.0002*abs(s):0),b)]}
  lidZ(u,y,k=SHAPE.ball.lid){const B=SHAPE.ball,R=B.r*k,d=R*R-(u-B.u)**2-(y-B.y)**2;return d>0?this.cz+sqrt(d):-1}
  update(blink,squint,gx,gy){
   const {N,K,s:SS,rim,sgn}=this,B=SHAPE.ball,b=clamp(blink),lift=gy*.0045*(gy<0?1.3:.6);
@@ -86,13 +88,14 @@ class Eye{
      const w=.0016+.0016*max(0,-sin(r.a)),dz=lz<0?-1:lz-fz;z=dz<-w*4?fz:fz+w*Math.log(1+Math.exp(dz/w));
      const keep=smooth(t/.12);if(lz>0)z=lerp(lz,z,keep);
      z=lerp(z,fz,smooth((t-.72)/.28));
-     z-=.0007*this.up[i]*max(0,sin(r.a))*(1-.75*b)*Math.exp(-(((t-.3)/.08)**2))}
+     z-=.0007*this.up[i]*max(0,sin(r.a))*(1-.75*b)*Math.exp(-(((t-.3)/.08)**2));
+     if(t<.93){const bz=this.lidZ(u,y,1.035);if(bz>z)z=bz}}
     this.pos[o]=sgn*u;this.pos[o+1]=y;this.pos[o+2]=z}}
   this.skin.attributes.position.needsUpdate=true;this.skin.computeVertexNormals();
   const nn=this.skin.attributes.normal;for(let i=0;i<N;i++)for(let k=K-4;k<K;k++){const w=[.25,.5,.8,1][k-K+4],j=i*K+k,n=rim[i].n;const v=[nn.getX(j),nn.getY(j),nn.getZ(j)].map((c,e)=>lerp(c,n[e],w)),l=Math.hypot(...v);nn.setXYZ(j,v[0]/l,v[1]/l,v[2]/l)}
   const lp=this.lash.attributes.position,sp=this.shade.attributes.position,W=this.W;
-  for(let i=0;i<=this.T;i++){const f=i/this.T,th=lerp(-.02,PI*.985,f),[u,y]=this.margin(max(0,th),b,squint,lift),e=pow(sin(PI*clamp(f*.975+.012)),.5),h=.0023*e*(1+.42*cos(th))+.00012,wing=.0019*Math.exp(-f*16);
-   for(let j=0;j<=W;j++){const a=j/W,yy=y-.0003+h*a+wing*(.5+a*.5),uu=u+wing*1.1,arch=sin(PI*a),z=this.lidZ(uu,yy);const base=z>0?z:this.face(uu-B.u,yy-B.y);lp.setXYZ(i*(W+1)+j,sgn*uu,yy,base+.0003+.0007*arch*e)}
+  for(let i=0;i<=this.T;i++){const f=i/this.T,th=lerp(-.02,PI*.985,f),[u,y]=this.margin(max(0,th),b,squint,lift),e=pow(sin(PI*clamp(f*.975+.012)),.5),h=(.0030*e*(1+.55*cos(th))+.00012)*min(1,.12+f*6.5)*(1-.22*b),wing=.0032*Math.exp(-f*11);
+   for(let j=0;j<=W;j++){const a=j/W,yy=y-.0003+h*a+wing*(.5+a*.5),uu=u+wing*1.25,arch=sin(PI*a),z=this.lidZ(uu,yy);const base=z>0?z:this.face(uu-B.u,yy-B.y);lp.setXYZ(i*(W+1)+j,sgn*uu,yy,base+.0003+.0007*arch*e)}
    for(let j=0;j<4;j++){const yy=y+.0004-[0,.0012,.0030,.0058][j]*e;const z=this.lidZ(u,yy,1.006);sp.setXYZ(i*4+j,sgn*u,yy,z>0?z:this.cz)}}
   lp.needsUpdate=sp.needsUpdate=true;this.lash.computeVertexNormals();
   this.ball.rotation.set(-gy*.38,gx*.45,0,'YXZ');
@@ -108,6 +111,7 @@ export class EyeLife{
  rnd(){return (this.seed=(this.seed*16807)%2147483647)/2147483647}
  static curve(t){return t<0?0:t<.085?smooth(t/.085):t<.125?1:t<.335?1-(1-pow(1-(t-.125)/.21,2.4)):0}
  look(x,y){this.target=x===null?null:[x,y];this.nextDart=this.t}
+ joy(k){k=Math.round(k*30)/30;if(k===this.k)return;this.k=k;for(const e of this.eyes)e.excite(.2+.8*k,0,()=>[0,0,0],.3+.3*k)}
  step(dt){this.t+=dt;const t=this.t;
   if(t>=this.next){this.start=t;this.next=t+(this.rnd()<.14?.42:2.4+this.rnd()*3.4)}
   if(t>=this.nextDart){this.from=[...this.gaze];const b=this.target||[0,0];this.to=[b[0]+(this.rnd()-.5)*.14,b[1]+(this.rnd()-.5)*.08];this.dart=t;this.nextDart=t+.7+this.rnd()*1.8}
