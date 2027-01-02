@@ -84,13 +84,25 @@ function tick(now){
  if(visible&&!motion.matches&&(Math.abs(progress-target)>.0001||built[Math.min(2,Math.floor(progress))]<DONE))schedule()
 }
 function schedule(){if(!raf)raf=requestAnimationFrame(tick)}
-function scrollStage(){target=motion.matches?target:clamp(scrollY/length)*3;visible=scrollY<=length+20;schedule()}
+// Treats assemble by themselves, so each one gets only half a screen of scrolling, and the first scroll already
+// brings in the next. `s` counts those half screens; the result is where the show is, from 0 to 3.
+let stretch=1
+function heroWarp(s){
+ if(s>=1.78)return 2.3
+ const k=Math.floor(s),f=s-k
+ if(f<.08)return k?k+.3:.1
+ return f<=.68?k+.86+(f-.08)/.6*.16:k+1.3
+}
+window.heroAt=()=>heroWarp(Math.max(0,scrollY)/stretch)
+function scrollStage(){target=motion.matches?target:window.heroAt();visible=scrollY<=length+20;schedule()}
 function sizeRig(){const art=$('#art');rig.style.setProperty('--rig-scale',Math.max(.05,Math.min(art.clientWidth/560,art.clientHeight/455)))}
 new ResizeObserver(sizeRig).observe($('#art'))
 function measure(){
  const vh=Math.round(window.visualViewport?.height||innerHeight)
  document.documentElement.style.setProperty('--actual-vh',vh+'px')
  sizeRig()
+ stretch=Math.max(1,vh*.5)
+ $('#journey').style.cssText=motion.matches?'':'min-height:0;height:'+Math.round($('#home').clientHeight+stretch*2.35)+'px'
  length=Math.max(1,$('#journey').offsetHeight-$('#home').clientHeight)
  scrollStage();progress=target;schedule()
 }
@@ -98,7 +110,7 @@ measure();addEventListener('resize',measure);window.visualViewport?.addEventList
 function jump(i){
  if(i>2){$('#bakes').scrollIntoView({behavior:motion.matches?'auto':'smooth'});return}
  if(motion.matches){target=i+.999;progress=target;schedule();$('#journey').scrollIntoView();return}
- scrollTo({top:length*(i+.015)/3,behavior:'smooth'})
+ scrollTo({top:i*stretch*.9,behavior:'smooth'})
 }
 $('#skip-journey').onclick=e=>{e.preventDefault();$('#bakes').scrollIntoView({behavior:'instant'});history.replaceState(null,'','#bakes')}
 steps.forEach((b,i)=>b.onclick=()=>jump(i))
