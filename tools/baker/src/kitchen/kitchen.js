@@ -2,6 +2,7 @@ import * as T from 'three';
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {createBaker,SIZE} from './baker.js';
 import {decor} from './decor.js';
+import {createOutside} from './wildlife.js';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 const R=(s=>()=>(s=(s*16807)%2147483647)/2147483647)(7);
 function tex(w,h,draw,rx=1,ry=1){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=8;return t}
@@ -60,16 +61,16 @@ function garden(){return gardenTex||=[
  canvasTex(512,640,(g,W,H)=>{for(let x=8;x<W;x+=46){g.fillStyle='#fbf3e2';g.beginPath();g.roundRect(x,505,22,135,[11,11,0,0]);g.fill();g.fillStyle='rgba(120,90,60,.22)';g.fillRect(x+16,515,6,125)}g.fillStyle='#f3e7d0';g.fillRect(0,540,W,14);g.fillRect(0,590,W,14);
   for(const [x,y,r] of [[40,590,70],[215,622,55],[330,615,62],[480,585,76]]){leafy(g,x,y,r,r*.72,'#4f8040',240,9);for(let i=0;i<18;i++){const X=x+(R()-.5)*r*1.6,Y=y-R()*r*.6,c=['#e9607a','#ffd0dc','#fff6e6','#f2a93c'][Math.floor(R()*4)];g.fillStyle=c;for(let p=0;p<5;p++){g.beginPath();g.arc(X+Math.cos(p*1.256)*5,Y+Math.sin(p*1.256)*5,4,0,7);g.fill()}g.fillStyle='#8a4a10';g.beginPath();g.arc(X,Y,2.4,0,7);g.fill()}}
   for(let i=0;i<110;i++){const x=R()<.5?R()*130:W-R()*90,y=R()*(x<180?110:90)+(R()<.5?0:20);g.fillStyle=shade('#4d7c36',(R()-.5)*.22);g.beginPath();g.ellipse(x,y,15,7,R()*3,0,7);g.fill()}})]}
-function gardenView(x,y,z,w,h){const [far,mid,near]=garden();return new T.ShaderMaterial({uniforms:{far:{value:far},mid:{value:mid},near:{value:near},time:gardenTime,centre:{value:new T.Vector2(x,y)},size:{value:new T.Vector2(w,h)}},
+function gardenView(x,y,z,w,h){const [far,mid,near]=garden();return new T.ShaderMaterial({uniforms:{life:{value:null},alive:{value:0},far:{value:far},mid:{value:mid},near:{value:near},time:gardenTime,centre:{value:new T.Vector2(x,y)},size:{value:new T.Vector2(w,h)}},
  vertexShader:'varying vec3 vW;void main(){vec4 p=modelMatrix*vec4(position,1.);vW=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
- fragmentShader:`uniform sampler2D far,mid,near;uniform float time;uniform vec2 centre,size;varying vec3 vW;
+ fragmentShader:`uniform sampler2D far,mid,near,life;uniform float time,alive;uniform vec2 centre,size;varying vec3 vW;
  vec2 at(float depth,float grow,float sway){vec3 d=vW-cameraPosition;vec2 p=vW.xy+d.xy/max(-d.z,.001)*depth;vec2 u=(p-centre)/(size*grow)+.5;u.x+=sin(time*.9+u.y*7.)*sway*u.y;return clamp(u,.002,.998);}
- void main(){vec3 c=texture2D(far,at(.9,1.7,0.)).rgb;vec4 m=texture2D(mid,at(.38,1.3,.006));c=mix(c,m.rgb,m.a);vec4 n=texture2D(near,at(.12,1.08,.004));c=mix(c,n.rgb,n.a);gl_FragColor=vec4(c,1.);
+ void main(){vec3 c=texture2D(far,at(.9,1.7,0.)).rgb;vec4 m=texture2D(mid,at(.38,1.3,.006));c=mix(c,m.rgb,m.a);vec4 n=texture2D(near,at(.12,1.08,.004));c=mix(c,n.rgb,n.a);if(alive>.5){vec4 b=texture2D(life,at(.03,1.,0.));c=c*(1.-b.a)+b.rgb;}gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
  }`})}
-function windowArch(x,y,z,w,h,frameCol){const s=new T.Shape();const r=w/2;s.moveTo(-r,-h/2);s.lineTo(r,-h/2);s.lineTo(r,h/2-r);s.absarc(0,h/2-r,r,0,Math.PI);s.lineTo(-r,-h/2);add(new T.ShapeGeometry(s,40),gardenView(x,y,z,w,h),x,y,z,{cast:false});const f=M(frameCol,{roughness:.45});for(const dx of [-r,0,r])box(.032,h-r,.08,f,x+dx,y-r/2,z+.035);for(const dy of [-h/2,0,h/2-r])box(w+.06,.034,.09,f,x,y+dy,z+.035);add(new T.TorusGeometry(r,.032,12,48,Math.PI),f,x,y+h/2-r,z+.035);add(new RoundedBoxGeometry(w+.2,.055,.18,3,.016),f,x,y-h/2-.03,z+.08)}
+function windowArch(x,y,z,w,h,frameCol){const s=new T.Shape();const r=w/2;s.moveTo(-r,-h/2);s.lineTo(r,-h/2);s.lineTo(r,h/2-r);s.absarc(0,h/2-r,r,0,Math.PI);s.lineTo(-r,-h/2);const pane=add(new T.ShapeGeometry(s,40),gardenView(x,y,z,w,h),x,y,z,{cast:false});const f=M(frameCol,{roughness:.45});for(const dx of [-r,0,r])box(.032,h-r,.08,f,x+dx,y-r/2,z+.035);for(const dy of [-h/2,0,h/2-r])box(w+.06,.034,.09,f,x,y+dy,z+.035);add(new T.TorusGeometry(r,.032,12,48,Math.PI),f,x,y+h/2-r,z+.035);add(new RoundedBoxGeometry(w+.2,.055,.18,3,.016),f,x,y-h/2-.03,z+.08);return pane}
 const shelf=(x,y,z,w,m)=>{box(w,.04,.26,m,x,y-.02,z);for(const s of [-w/2+.1,w/2-.1])box(.035,.12,.2,m,x+s,y-.1,z-.03)};
-let flames=[],motes,herBoard;const HERS=5.9,HOME={x:HERS,z:-.22};
+let flames=[],motes,herBoard,herPane;const HERS=5.9,HOME={x:HERS,z:-.22};
 const TOP=.8,BACK=0;
 function table(){const walnut=M('#ffffff',{...pbr(512,woodPaint('#7d4a28',5,false),1,1,2),roughness:.75}),dark=M('#5a321b',{roughness:.6}),top=M('#ffffff',{...pbr(512,marble,2.4,.6,.5),roughness:.55,metalness:.02}),brass=M('#d9b066',{roughness:.22,metalness:.9}),z=BACK+.35;
  add(new RoundedBoxGeometry(3.5,.065,.76,4,.022),top,HERS,TOP-.033,z);
@@ -121,7 +122,7 @@ function kitchen(){
  shelf(-.1,1.35,-.8,.8,wood);loaf(-.34,1.35,-.78,1);loaf(-.08,1.35,-.78,.9);loaf(.18,1.35,-.78,1);basket(0,.87,-.68);
  // her corner, just past the sweets: the name board, jars, and the spot where she waits on her stool
  herBoard=sign(HERS,1.74,-.86,.72,'Fresh Kitchen Bakes','#3b1d10','#f6dcae');
- shelf(HERS+.5,1.28,-.8,.46,wood);jar(HERS+.39,1.28,-.78,'cookies','COOKIES');jar(HERS+.61,1.28,-.78,'candy','TREATS');
+ shelf(HERS+.6,1.28,-.8,.68,wood);jar(HERS+.39,1.28,-.78,'cookies','COOKIES');jar(HERS+.61,1.28,-.78,'candy','TREATS');
  for(const dx of [-.2,0,.2])cyl(.004,.004,.2,iron,HERS+dx,2.07,-.7,{cast:false});
  lamp(HERS-1.05,1.95,-.35,0xffc47a,'#b4583a');lamp(HERS+1.05,1.95,-.35,0xffc47a,'#b4583a');
  // 3. brick oven with trays
@@ -147,7 +148,7 @@ const wash=(map,x,y,z,w,h,o=1,blend)=>add(new T.PlaneGeometry(w,h),new T.MeshBas
 const tiles=(cols,rows,base)=>pbr(512,(c,h,q,S)=>{c.fillStyle='#b9a58a';c.fillRect(0,0,S,S);h.fillStyle=grey(30);h.fillRect(0,0,S,S);const w=S/cols,t=S/rows;for(let j=0;j<rows;j++)for(let i=-1;i<=cols;i++){const x=i*w+(j%2)*w/2+2,y=j*t+2;c.fillStyle=shade(base,(R()-.5)*.08);c.beginPath();c.roundRect(x,y,w-4,t-4,7);c.fill();bevel(h,x,y,w-4,t-4,7,60,190,9);q.fillStyle=grey(45+R()*45);q.fillRect(x,y,w-4,t-4)}},1,1,2.6);
 function backsplash(x0,x1,y0,y1){const w=x1-x0,h=y1-y0,t=tiles(4,6,'#f3ead8');for(const m of Object.values(t))m.repeat.set(w/.72,h/.54);add(new T.PlaneGeometry(w,h),M('#ffffff',{...t,roughness:.6,metalness:.05}),(x0+x1)/2,(y0+y1)/2,-.89,{cast:false});box(w,.022,.03,M('#c99a62',{roughness:.4,metalness:.3}),(x0+x1)/2,y1+.008,-.885)}
 function bunch(x,y,z,leaf,flower){cyl(.004,.004,.16,M('#6a4a2a'),x,y+.08,z,{cast:false});for(let i=0;i<26;i++){const a=R()*6.3,d=R()*.07,drop=R()*.17;add(new T.ConeGeometry(.012,.09,6),M(shade(leaf,(R()-.5)*.14)),x+Math.cos(a)*d,y-drop,z+Math.sin(a)*d*.6,{r:[Math.PI+(R()-.5)*.7,0,(R()-.5)*.9],cast:false});if(flower&&i%3===0)ball(.016,M(flower),x+Math.cos(a)*d,y-drop-.04,z+Math.sin(a)*d*.6,{cast:false})}add(new T.TorusGeometry(.022,.006,6,14),M('#c9a15f'),x,y+.005,z,{r:[Math.PI/2,0,0],cast:false})}
-function trail(x,y,z){cyl(.085,.062,.12,M('#b4583a',{roughness:.6}),x,y+.06,z);for(let i=0;i<34;i++){const a=R()*6.3;ball(.026+R()*.018,M(shade('#5f8a4a',(R()-.5)*.18)),x+Math.cos(a)*.09*R(),y+.14+R()*.07,z+Math.sin(a)*.06,{s:[1,.6,1],cast:false})}for(const dx of [-.085,.07,.1]){const n=7+Math.floor(R()*6);hang(x+dx,y+.11,z+.085,1,()=>{for(let i=0;i<n;i++)ball(.022-i*.0009,M(shade('#6f9a54',(R()-.5)*.14)),x+dx+Math.sin(i*1.3+dx*20)*.018,y+.09-i*.034,z+.085,{s:[1,.7,.5],cast:false})})}}
+const trail=(x,y,z)=>D.plant(x,y,z);
 function chalk(x,y,z){box(.82,.56,.035,M('#8a5a30',{roughness:.5}),x,y,z);const t=tex(768,512,g=>{g.fillStyle='#2f3a33';g.fillRect(0,0,768,512);for(let i=0;i<500;i++){g.fillStyle='rgba(255,255,255,.025)';g.fillRect(R()*768,R()*512,R()*40,2)}g.textAlign='center';g.fillStyle='#f7e9c8';g.font='italic 700 74px Georgia, serif';g.fillText("Today's bake",384,112);g.strokeStyle='#e9b872';g.lineWidth=4;g.beginPath();g.moveTo(200,146);g.quadraticCurveTo(384,170,568,146);g.stroke();g.fillStyle='#fff';g.font='52px Georgia, serif';['Celebration cakes','Chocolate chip cookies','Indian sweets'].forEach((s,i)=>g.fillText(s,384,236+i*78));g.fillStyle='#e9b872';g.font='italic 40px Georgia, serif';g.fillText('made to order',384,478)});add(new T.PlaneGeometry(.76,.5),M('#ffffff',{map:t,roughness:.95}),x,y,z+.02,{cast:false})}
 function picture(n,x,y,z,w,h){box(w+.07,h+.07,.035,M('#c9a15f',{roughness:.35,metalness:.55}),x,y,z);box(w+.025,h+.025,.01,M('#fff8ea'),x,y,z+.018);const t=images[n].clone();t.needsUpdate=true;const a=images[n].image.width/images[n].image.height,b=w/h;if(a>b){t.repeat.set(b/a,1);t.offset.set((1-b/a)/2,0)}else{t.repeat.set(1,a/b);t.offset.set(0,(1-a/b)/2)}add(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:t,color:0xe6ddd3}),x,y,z+.026,{cast:false})}
 function steam(x,y,z){const m=soft('rgba(255,250,240,.55)','rgba(255,250,240,0)');for(let i=0;i<5;i++){const s=new T.Sprite(new T.SpriteMaterial({map:m,transparent:true,depthWrite:false,opacity:0}));s.position.set(x,y,z);scene.add(s);puffs.push({s,x,y,at:i/5})}}
@@ -174,17 +175,17 @@ function finish(){
  wash(fade('rgba(70,32,14,.38)','rgba(70,32,14,0)'),1.5,2.0,-.893,20,.75);
  for(const x of [-2.55,-1.2,1.05,2.85,HERS-1.05,HERS+1.05])wash(soft('rgba(255,190,110,.34)','rgba(255,190,110,0)'),x,1.62,-.88,1.2,1.15,1,T.AdditiveBlending);
  // soft shade where things meet
- for(const [x,y,w] of [[-1.75,1.4,1.2],[-.1,1.35,.85],[2.52,1.5,.7],[3.4,1.4,1.15],[HERS+.5,1.28,.5]])wash(soft('rgba(60,28,10,.3)','rgba(60,28,10,0)'),x,y-.11,-.884,w*1.2,.24);
+ for(const [x,y,w] of [[-1.75,1.4,1.2],[-.1,1.35,.85],[2.52,1.5,.7],[3.4,1.4,1.15],[HERS+.6,1.28,.68]])wash(soft('rgba(60,28,10,.3)','rgba(60,28,10,0)'),x,y-.11,-.884,w*1.2,.24);
  for(const [x0,x1] of [[-6,HERS-1.15],[HERS+1.15,9]])wash(fade('rgba(60,28,10,0)','rgba(60,28,10,.3)'),(x0+x1)/2,.92,-.882,x1-x0,.09);
  // her corner: a window with the morning in it, and its light across the wall
- windowArch(HERS-.57,1.36,-.87,.46,.56,'#fffaf0');
+ herPane=windowArch(HERS-.57,1.36,-.87,.46,.56,'#fffaf0');
  for(const [cx,top,drop,half,wide] of [[HERS-.57,1.655,.57,.23,.17],[-3.2,1.99,.99,.45,.29]]){D.rod(cx,top,-.765,half);for(const side of [-1,1])D.curtain(cx,top,-.765,half,drop,side,wide)}
  {const ray=wash(soft('rgba(255,226,160,.30)','rgba(255,226,160,0)'),HERS-.2,1.25,-.6,.5,1.7,1,T.AdditiveBlending);ray.rotation.z=.62}
- D.vase(HERS+.54,TOP,.06,1.05);D.bottle(HERS-.38,TOP,.3);trail(HERS+.82,1.28,-.76);
+ D.vase(HERS+.54,TOP,.06,1.05);D.bottle(HERS-.38,TOP,.3);trail(HERS+.85,1.28,-.76);
  // between the treats: the day's menu, two favourites framed, and herbs hanging to dry
  chalk(-.08,1.78,-.86);picture('7',.68,1.79,-.86,.27,.34);picture('12',4.5,1.78,-.86,.3,.38);picture('22',4.92,1.72,-.86,.24,.24);
  for(const [x,f] of [[-2.72,'#c9a4d8'],[.98,null],[4.22,'#f2b63c'],[HERS+.52,'#e9785a']])hang(x,2.2,-.66,1.4,()=>bunch(x,2.04,-.66,'#7d9458',f));
- trail(-2.62,1.5,-.8);trail(3.95,1.4,-.76);
+ shelf(-2.62,1.5,-.8,.24,M('#8a5a30'));trail(-2.62,1.5,-.8);shelf(3.95,1.4,-.76,.24,M('#8a5a30'));trail(3.95,1.4,-.76);
  fairyLights();
  steam(3.4,1.1,-.62);steam(HERS-1.25,1.02,-.6);
  // a copper kettle to go with one of those wisps
@@ -210,10 +211,12 @@ window.startKitchen=async canvas=>{
  S.home=heroAt(0);const cam=new T.PerspectiveCamera(24,1,.1,30),cur=[...S.home],goal=[...S.home];let flight=null,still=false,size='',last=0;
  const small=matchMedia('(max-width:760px),(max-aspect-ratio:1/1)');
  const row=()=>small.matches?.37:.67,calm=matchMedia('(prefers-reduced-motion: reduce)'),baker=createBaker(scene,calm),fovFor=a=>Math.min(46,2*Math.atan(Math.tan(15*Math.PI/180)*Math.max(1,Math.pow(1.3/a,.6)))*180/Math.PI);
+ // birds and butterflies in the garden outside her window
+ const outside=createOutside(r,.46,.56);herPane.material.uniforms.life.value=outside.texture;
  let cooking=false,head=null,hook=null;const spot=new T.Vector3();
  const peekCam=new T.PerspectiveCamera(20,1,.1,20);peekCam.layers.set(1);
  const api={
-  baker,cook(v){cooking=v;size=''},peek(){},
+  baker,outside,cook(v){cooking=v;size=''},peek(){},
   // `state` is {el, on}: the canvas of her chat head, and how far she has turned into it
   portrait(state){head=state},
   // `fn` is called after each drawn frame, so a phone's round picture of her can be copied from it
@@ -225,9 +228,9 @@ window.startKitchen=async canvas=>{
   light(t){if(LIGHT)daylight(t)},
   fly(name,ms){const to=[...S[name]];if(name==='counter'){// where the camera stands when you have come to see her
     const phone=small.matches,aspect=canvas.clientWidth/canvas.clientHeight,cy=1.2,cz=phone?3.25:3.4,half=phone?Math.tan(fovFor(aspect)*Math.PI/360):Math.tan(12*Math.PI/180),mid=Math.atan((TOP-cy)/(cz-BACK))-Math.atan((1-2*row())*half);
-    herBoard.position.y=phone?1.62:1.66;herBoard.position.x=phone?HERS+.4:HERS+.44;
+    herBoard.position.y=phone?1.62:1.66;herBoard.position.x=phone?HERS+.43:HERS+.44;
     // she stands to the left of the notebook
-    const aside=(phone?.5-.34:.5-.25)*2*(cz-HOME.z)*half*aspect;to[0]=to[3]=HERS+aside;to[1]=cy;to[2]=cz;to[4]=cy+(cz+.8)*Math.tan(mid)}
+    const aside=(phone?.5-.47:.5-.25)*2*(cz-HOME.z)*half*aspect;to[0]=to[3]=HERS+aside;to[1]=cy;to[2]=cz;to[4]=cy+(cz+.8)*Math.tan(mid)}
     flight={from:[...cur],to,start:performance.now(),ms,name};still=false},
   back(ms){flight={from:[...cur],to:null,start:performance.now(),ms};still=false},
   rest(v){still=v}
@@ -239,6 +242,8 @@ window.startKitchen=async canvas=>{
   const atCounter=flight?.name==='counter',fov=atCounter&&!small.matches?24:Math.min(46,2*Math.atan(Math.tan(15*Math.PI/180)*Math.max(1,Math.pow(1.3/cam.aspect,.6)))*180/Math.PI);
   cam.fov+=(fov-cam.fov)*Math.min(1,dt*3);cam.position.set(cur[0],cur[1],cur[2]);cam.lookAt(cur[3],cur[4],-.8);cam.updateProjectionMatrix();
   const s=now/1000;flames.forEach((f,i)=>f.scale.x=1+.18*Math.sin(s*9+i*2));motes.position.y=Math.sin(s*.25)*.08;motes.position.x=Math.sin(s*.11)*.15;if(!calm.matches){breathe(s);D.breeze(dt,cur[0])}
+  // the garden only moves, and is only drawn, while her window is in view
+  const near=!calm.matches&&cur[0]>3.4;herPane.material.uniforms.alive.value=near?1:0;if(near){outside.step(dt);outside.draw()}
   baker.step(now,dt,HOME);
   // on a phone she can leave the scene as a round "chat head": drawn on her own, without the counter, down to her hips
   let away=false;

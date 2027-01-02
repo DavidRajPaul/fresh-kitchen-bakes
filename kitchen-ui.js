@@ -9,7 +9,7 @@
   const length=Math.max(1,document.querySelector('#journey').offsetHeight-document.querySelector('#home').clientHeight),hero=scrollY<=length,rest=Math.max(1,root.scrollHeight-innerHeight-length)
   root.classList.toggle('hero-view',hero)
   kitchen.light(calm.matches?0:Math.min(1,Math.max(0,scrollY/(length+rest))))
-  if(hero)return kitchen.hero(calm.matches?0:Math.max(0,scrollY/length)*3)
+  if(hero)return kitchen.hero(calm.matches?0:window.heroAt?window.heroAt():Math.max(0,scrollY/length)*3)
   kitchen.below(calm.matches?0:Math.min(1,(scrollY-length)/rest))
  }
  addEventListener('scroll',follow,{passive:true});addEventListener('resize',follow)

@@ -26,7 +26,7 @@ const chapters=[
  ['jamun',85,165,210,18,.91,345,148,-10,.76,.53],
  ['pistachio',77,280,64,-14,.8,277,407,4,.83,.62]]}
 ]
-const built=[0,0,0] // how far each treat has come together; it never comes apart again until the page reloads
+const built=[0,0,0],DONE=.82,BUILD=1500 // each treat puts itself together once, in its own time, and stays whole until the page reloads
 let activeChapter=0,lastPhase=-1,progress=0,target=0,length=1,raf=0,prior=performance.now(),visible=true
 const scenes=chapters.map((c,i)=>{
  const group=document.createElement('div');group.className='food-scene';group.setAttribute('aria-hidden','true');rig.append(group)
@@ -44,16 +44,16 @@ function showCopy(i,p){
  if(!motion.matches){if(changed)heading.animate([{opacity:.2,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:300});$('#phase-copy').animate([{opacity:.2,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:250})}
  steps.forEach((b,j)=>b.setAttribute('aria-current',i===j?'step':'false'))
  }
- $('#hint').textContent=i===2&&p>.80?'View collections':p<.25?'Scroll to discover':p<.78?'Keep scrolling':'Next collection'
+ $('#hint').textContent=i===2&&p>=1?'View collections':i===0?'Scroll to discover':'Keep scrolling'
 }
 function render(p,now){
  const index=Math.min(2,Math.floor(p)),local=p-index,r=motion.matches
- const current=r?1:local
+ const current=r?1:built[index]/DONE
  const t=now/1000
  scenes.forEach(({group,sprites,plate},i)=>{
  const rel=p-i,enter=i===0?1:between(rel,-.035,.015),exit=i===2?0:between(rel,.86,.99)
  const opacity=enter*(1-exit)
- const q=built[i]=r?1:Math.max(built[i],clamp(rel))
+ const q=r?1:built[i]
  group.style.opacity=opacity;group.style.visibility=opacity>.002?'visible':'hidden'
  group.style.transform='translate3d('+((-1+enter)*70+exit*75)+'px,'+(-exit*34)+'px,0) scale('+(1-.10*exit-.055*(1-enter))+')'
  if(opacity<=.002)return
@@ -74,22 +74,35 @@ function render(p,now){
  })
  showCopy(index,current)
  $('#home').style.setProperty('--heat',between(p,.91,1.05));$('#home').style.setProperty('--honey',between(p,1.91,2.05));$('#home').style.setProperty('--spot','70%')
- $('#track').style.width=(100*(index+clamp(local))/3)+'%'
+ $('#track').style.width=(100*(index+clamp(current))/3)+'%'
 }
 function tick(now){
- const k=motion.matches?1:1-Math.exp(-Math.min(50,now-prior)/65);prior=now;progress+=(target-progress)*k
+ const dt=Math.min(50,Math.max(0,now-prior)),k=motion.matches?1:1-Math.exp(-dt/65);prior=now;progress+=(target-progress)*k
  if(Math.abs(target-progress)<.0001)progress=target
+ const at=Math.min(2,Math.floor(progress));if(window.heroReady&&visible)built[at]=Math.min(DONE,built[at]+dt/BUILD*DONE)
  render(progress,now);raf=0
- if(visible&&!motion.matches&&(Math.abs(progress-target)>.0001||progress%1<.79))schedule()
+ if(visible&&!motion.matches&&(Math.abs(progress-target)>.0001||built[Math.min(2,Math.floor(progress))]<DONE))schedule()
 }
 function schedule(){if(!raf)raf=requestAnimationFrame(tick)}
-function scrollStage(){target=motion.matches?target:clamp(scrollY/length)*3;visible=scrollY<=length+20;schedule()}
+// Treats assemble by themselves, so each one gets only half a screen of scrolling, and the first scroll already
+// brings in the next. `s` counts those half screens; the result is where the show is, from 0 to 3.
+let stretch=1
+function heroWarp(s){
+ if(s>=1.78)return 2.3
+ const k=Math.floor(s),f=s-k
+ if(f<.08)return k?k+.3:.1
+ return f<=.68?k+.86+(f-.08)/.6*.16:k+1.3
+}
+window.heroAt=()=>heroWarp(Math.max(0,scrollY)/stretch)
+function scrollStage(){target=motion.matches?target:window.heroAt();visible=scrollY<=length+20;schedule()}
 function sizeRig(){const art=$('#art');rig.style.setProperty('--rig-scale',Math.max(.05,Math.min(art.clientWidth/560,art.clientHeight/455)))}
 new ResizeObserver(sizeRig).observe($('#art'))
 function measure(){
  const vh=Math.round(window.visualViewport?.height||innerHeight)
  document.documentElement.style.setProperty('--actual-vh',vh+'px')
  sizeRig()
+ stretch=Math.max(1,vh*.5)
+ $('#journey').style.cssText=motion.matches?'':'min-height:0;height:'+Math.round($('#home').clientHeight+stretch*2.35)+'px'
  length=Math.max(1,$('#journey').offsetHeight-$('#home').clientHeight)
  scrollStage();progress=target;schedule()
 }
@@ -97,7 +110,7 @@ measure();addEventListener('resize',measure);window.visualViewport?.addEventList
 function jump(i){
  if(i>2){$('#bakes').scrollIntoView({behavior:motion.matches?'auto':'smooth'});return}
  if(motion.matches){target=i+.999;progress=target;schedule();$('#journey').scrollIntoView();return}
- scrollTo({top:length*(i+.015)/3,behavior:'smooth'})
+ scrollTo({top:i*stretch*.9,behavior:'smooth'})
 }
 $('#skip-journey').onclick=e=>{e.preventDefault();$('#bakes').scrollIntoView({behavior:'instant'});history.replaceState(null,'','#bakes')}
 steps.forEach((b,i)=>b.onclick=()=>jump(i))
