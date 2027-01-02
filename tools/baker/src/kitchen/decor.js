@@ -181,6 +181,42 @@ export function decor(scene){
  function settle(){for(const c of cloths){for(let i=0;i<180;i++){time=0;step(c)}show(c)}}
  const swayers=[];
 
+ // a money plant (golden pothos): heart-shaped, variegated leaves in a terracotta pot, with vines trailing down
+ const pothos=()=>pothos.m||=(()=>{const t=maps(256,(c,h,q,S)=>{c.fillStyle='#4f8a34';c.fillRect(0,0,S,S);q.fillStyle=grey(120);q.fillRect(0,0,S,S);
+   // creamy gold splashes, mostly out from the middle
+   for(let i=0;i<70;i++){const x=S*.5+(R()-.5)*S*.8,y=R()*S;c.fillStyle=`rgba(${R()<.6?'222,214,110':'160,196,80'},${.18+R()*.35})`;c.beginPath();c.ellipse(x,y,3+R()*9,8+R()*26,(x<S/2?.7:-.7)+(R()-.5)*.4,0,7);c.fill()}
+   const vein=(a,b,x,y,w)=>{for(const [g,col] of [[c,'rgba(205,228,140,.7)'],[h,'rgba(30,30,30,.8)']]){g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(a,b);g.quadraticCurveTo((a+x)/2,b-(b-y)*.75,x,y);g.stroke()}};
+   vein(S/2,S,S/2,4,5);for(let y=S*.88;y>S*.2;y-=S*.16)for(const s of [-1,1])vein(S/2,y,S/2+s*S*.44,y-S*.22,2)},1,1,2);
+  return new T.MeshPhysicalMaterial({...t,vertexColors:true,side:T.DoubleSide,roughness:.85,clearcoat:.35,clearcoatRoughness:.3})})();
+ function heart(len){const g=new T.PlaneGeometry(1,1,8,8),p=g.attributes.position,col=new Float32Array(p.count*3),tint=mix('#ffffff',R()<.5?'#9fc47a':'#d6e6a0',R()*.8),wid=len*(.72+R()*.14);
+  for(let i=0;i<p.count;i++){const v=p.getX(i)*2,u=p.getY(i)+.5,w=wid*.5*Math.pow(Math.sin(Math.PI*Math.min(1,u*.86+.1)),.7)*(1-.5*u*u*u)*(u>.999?0:1);
+   p.setXYZ(i,v*w,u*len-v*v*Math.pow(1-u,3)*len*.22,Math.abs(v)*w*.28-u*u*len*.22);col.set([tint.r,tint.g,tint.b],i*3)}
+  g.setAttribute('color',new T.BufferAttribute(col,3));g.computeVertexNormals();return g}
+ // a leaf on its little stalk, its tip pointing along `way` and its face towards the room
+ function leafAt(list,stalks,from,way,len){const tip=way.clone().normalize(),face=V(0,.35,1).addScaledVector(tip,-V(0,.35,1).dot(tip)).normalize(),x=tip.clone().cross(face).normalize(),base=from.clone().addScaledVector(tip,len*.28).add(V(0,0,.008));
+  const g=heart(len);g.applyMatrix4(new T.Matrix4().makeBasis(x,tip,face).setPosition(base));list.push(g);
+  stalks.push(new T.TubeGeometry(new T.QuadraticBezierCurve3(from,from.clone().lerp(base,.5).add(V(0,.006,0)),base),5,.0016,4))}
+ const plantGreen=()=>plantGreen.m||=flat('#5d7f2e',{roughness:.7});
+ const terracotta=()=>terracotta.m||=new T.MeshStandardMaterial({...maps(256,(c,h,q,S)=>{c.fillStyle='#bd6b45';c.fillRect(0,0,S,S);q.fillStyle=grey(220);q.fillRect(0,0,S,S);for(const [col,n] of [['rgba(255,220,190,.22)',420],['rgba(90,35,15,.22)',380]])speckle(c,S,n,col,2);speckle(h,S,600,'#6a6a6a',1.5);for(let y=20;y<S;y+=9){h.fillStyle='rgba(60,60,60,.18)';h.fillRect(0,y,S,2)}},2,1,1.6),roughness:.92});
+ function plant(x,y,z){const g=new T.Group();
+  at(g,turned([[0,0],[.052,0],[.06,.006],[.078,.098],[.088,.1],[.09,.124],[.078,.127],[.074,.112],[0,.112]],56),terracotta());
+  at(g,new T.CircleGeometry(.075,32),flat('#3b2415',{roughness:1}),0,.116).rotation.x=-Math.PI/2;
+  // a full crown of leaves over the pot
+  const crown=[],stalks=[];
+  for(let i=0;i<30;i++){const a=i*2.399,d=Math.sqrt((i+.5)/30),from=V(Math.cos(a)*d*.06,.118,Math.sin(a)*d*.035),up=V(Math.cos(a)*d*.9,1.15-d*.9,Math.sin(a)*d*.5+.25),end=from.clone().addScaledVector(up.normalize(),.025+R()*.04);
+   stalks.push(new T.TubeGeometry(new T.LineCurve3(from,end),3,.002,4));leafAt(crown,stalks,end,V(Math.cos(a),.25-R()*.8,Math.sin(a)*.5+.45),.05+R()*.026)}
+  const join=(list,m,parent)=>{const o=mesh(mergeGeometries(list),m);parent.add(o);return o};
+  join(crown,pothos(),g);join(stalks,plantGreen(),g);
+  put(g,x,y,z);
+  // the trailing vines, each hung from the rim so the breeze can move it
+  for(const [side,drop,front] of [[-.085,.2,.07],[-.03,.34,.1],[.05,.14,.105],[.09,.27,.055]]){
+   const vine=new T.Group(),leaves=[],stems=[];
+   const path=new T.CatmullRomCurve3([V(side*.35,.005,-.02),V(side*.85,.012,front*.75),V(side*1.12,-.03,front+.012),V(side*1.2+(R()-.5)*.03,-.03-drop*.45,front+.028),V(side*1.1+(R()-.5)*.05,-.03-drop,front+.022)]);
+   stems.push(new T.TubeGeometry(path,40,.0026,5));
+   const n=Math.round(path.getLength()/.032);
+   for(let i=1;i<=n;i++){const k=i/n,from=path.getPointAt(k),way=i===n?path.getTangentAt(1):V((i%2?1:-1)*(.8+R()*.4),-.35-R()*.5,.15+R()*.3);leafAt(leaves,stems,from,way,(.056-.026*k)*(.85+R()*.3))}
+   join(leaves,pothos(),vine);join(stems,plantGreen(),vine);put(vine,x,y+.118,z,false);swayers.push({object:vine,amount:.9,phase:R()*6,base:0})}}
+
  // crusty bread: browned on top, paler underneath, with floury slashes
  const crust=()=>crust.m||=new T.MeshStandardMaterial({...maps(256,(c,h,q,S)=>{c.fillStyle='#c07a30';c.fillRect(0,0,S,S);q.fillStyle=grey(170);q.fillRect(0,0,S,S);for(let i=0;i<300;i++){const x=R()*S,y=R()*S,r=3+R()*16,k=R()<.5?'110,50,10':'240,185,100',g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(${k},.28)`);g.addColorStop(1,`rgba(${k},0)`);c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)}speckle(c,S,500,'rgba(255,240,215,.55)',.8);speckle(h,S,700,'#505050',1.8);speckle(h,S,500,'#b0b0b0',1.6)},2,2,2.2),vertexColors:true});
  function bread(len,r,slashes){const g=new T.CapsuleGeometry(r,len,12,28,48),p=g.attributes.position,col=new Float32Array(p.count*3),half=len/2+r;
@@ -211,7 +247,7 @@ export function decor(scene){
   at(g,new T.SphereGeometry(.014,16,12),new T.MeshPhysicalMaterial({color:'#a3172a',roughness:.15,clearcoat:1}),0,.137);
   for(let i=0;i<14;i++){const a=R()*6.283,k=R()*.8,s=at(g,new T.CapsuleGeometry(.0022,.007,3,6),flat(['#e9607a','#f2b63c','#7fbf8e','#6aa7d9'][i%4]),Math.cos(a)*.046*(1-k),.083+k*.048,Math.sin(a)*.046*(1-k));s.rotation.set(R()*3,R()*3,R()*3)}
   return put(g,x,y,z)}
- return {loaf,basket,sack,cupcake,jar,pot,bottle,kettle,vase,curtain,rod,settle,
+ return {loaf,basket,sack,cupcake,plant,jar,pot,bottle,kettle,vase,curtain,rod,settle,
   // anything hung up can swing a little with the same breeze
   swing(object,amount=1){swayers.push({object,amount,phase:R()*6,base:object.rotation.z});return object},
   breeze(dt,eye){const near=cloths.filter(c=>Math.abs(c.cx-eye)<3.2);// only the curtains that can be seen are simulated
