@@ -44,7 +44,7 @@ function showCopy(i,p){
  if(!motion.matches){if(changed)heading.animate([{opacity:.2,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:300});$('#phase-copy').animate([{opacity:.2,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:250})}
  steps.forEach((b,j)=>b.setAttribute('aria-current',i===j?'step':'false'))
  }
- $('#hint').textContent=p<1?'Baking…':i===2?'View collections':i===0?'Swipe to discover':'Next collection'
+ $('#hint').textContent=i===2&&p>=1?'View collections':i===0?'Scroll to discover':'Keep scrolling'
 }
 function render(p,now){
  const index=Math.min(2,Math.floor(p)),local=p-index,r=motion.matches
