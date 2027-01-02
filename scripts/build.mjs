@@ -5,7 +5,7 @@ await rm(dist,{recursive:true,force:true});
 await mkdir(dist,{recursive:true});
 for (const item of await readdir(root,{withFileTypes:true})) {
   if(item.isFile() && (/^[a-z0-9]+\.webp$/i.test(item.name)||/^\d+\.ttf$/.test(item.name)||
-      ['index.html','privacy.html','app.js','style.css','baker-counter.js','baker-counter.css','kitchen3d.js','kitchen-ui.js','kitchen.css','baker-handwriting.woff','baker-handwriting-license.txt','favicon.svg','social-preview.jpg','robots.txt','sitemap.xml','google6a569b256a5bbe05.html','dmsans-license.txt','dmserifdisplay-license.txt'].includes(item.name))) {
+      ['index.html','privacy.html','app.js','style.css','baker-counter.js','baker-counter.css','kitchen3d.js','kitchen-ui.js','first-visit.js','kitchen.css','baker-handwriting.woff','baker-handwriting-license.txt','favicon.svg','social-preview.jpg','robots.txt','sitemap.xml','google6a569b256a5bbe05.html','dmsans-license.txt','dmserifdisplay-license.txt'].includes(item.name))) {
     await copyFile(new URL(item.name,root),new URL(item.name,dist));
   }
 }

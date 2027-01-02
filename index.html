@@ -10,7 +10,22 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="baker-counter.css?v=kitchen-1">
 <link rel="stylesheet" href="kitchen.css?v=1">
-<body><header><a class="logo" href="#journey"><svg width="46" height="48" viewBox="0 0 50 50" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 40h44M7 40V23c0-9 36-9 36 0v17M7 25q6 9 12 0 6 9 12 0 6 9 12 0M9 35h32M25 17V9m-8 9v-6m16 6v-6M25 7q-4-1 0-6 4 5 0 6M17 10q-4-1 0-6 4 5 0 6M33 10q-4-1 0-6 4 5 0 6M19 40l-4 5h20l-4-5"/></svg><span>Fresh Kitchen<small>BAKES</small></span></a>
+<style>
+#warming{position:fixed;inset:0;z-index:100;display:grid;place-content:center;justify-items:center;gap:22px;background:radial-gradient(90% 70% at 50% 45%,#4a2213,#210e07);color:#fbe9cd;touch-action:none;transition:opacity .45s;animation:never 0s 9s forwards}
+#warming.done{opacity:0;pointer-events:none}
+#warming p{margin:0;font:1.15rem/1.4 Georgia,serif;letter-spacing:.02em}
+.bake{position:relative;width:150px;height:120px}
+.bake i{position:absolute;left:50%;display:block;border-radius:10px;translate:-50% 0;will-change:transform,opacity;animation:stack 1.8s cubic-bezier(.3,1.4,.5,1) infinite both}
+.bake .plate{bottom:0;width:140px;height:8px;background:#e8c27e;animation:none}
+.bake .l1{bottom:10px;width:112px;height:28px;background:linear-gradient(#fff3dc 0 30%,#7a3f22 30%)}
+.bake .l2{bottom:40px;width:90px;height:26px;background:linear-gradient(#f7a9b6 0 32%,#8a4a28 32%);animation-delay:.18s}
+.bake .l3{bottom:68px;width:66px;height:24px;background:linear-gradient(#4a1f10 0 40%,#9a5630 40%);animation-delay:.36s}
+.bake .cherry{bottom:91px;width:18px;height:18px;border-radius:50%;background:#c81f33;animation-delay:.54s}
+@keyframes stack{0%{opacity:0;transform:translateY(-46px)}22%,80%{opacity:1;transform:none}100%{opacity:0;transform:none}}
+@keyframes never{to{visibility:hidden}}
+@media(prefers-reduced-motion:reduce){.bake i{animation:none!important}}
+</style>
+<body><div id="warming" role="status"><div class="bake" aria-hidden="true"><i class="plate"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="cherry"></i></div><p>Warming up the oven…</p></div><header><a class="logo" href="#journey"><svg width="46" height="48" viewBox="0 0 50 50" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 40h44M7 40V23c0-9 36-9 36 0v17M7 25q6 9 12 0 6 9 12 0 6 9 12 0M9 35h32M25 17V9m-8 9v-6m16 6v-6M25 7q-4-1 0-6 4 5 0 6M17 10q-4-1 0-6 4 5 0 6M33 10q-4-1 0-6 4 5 0 6M19 40l-4 5h20l-4-5"/></svg><span>Fresh Kitchen<small>BAKES</small></span></a>
 <nav id="navigation"><div class="nav-collections"><button onclick="jump(0)"><img src="7.webp" alt="">Cakes</button><button onclick="jump(1)"><img src="cookie0.webp" alt="">Cookies</button><button onclick="jump(2)"><img src="bowl.webp" alt="">Indian sweets</button></div><a href="#journey">Home</a><a href="#about">About us</a><a href="#bakes">Portfolio</a><a href="#services">Services & inquiry</a></nav><button class="btn" onclick="ask()">Inquire now</button><button id="menu" aria-label="Browse navigation" aria-controls="navigation" aria-expanded="false"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header><main>
 <div id="journey"><section id="home">
 <div class="ambience"></div>
@@ -40,4 +55,4 @@
 <label>Occasion, flavours, colours or preferences<textarea name="Details" rows="3" maxlength="2000"></textarea></label><div class="inquiry-trap" aria-hidden="true"><label>Leave empty<input name="_honey" tabindex="-1" autocomplete="off"></label></div><p class="inquiry-privacy">We use your contact and order details to respond to your inquiry. They are kept private and handled only for the bakery, with help from the trusted services that run this website. Please do not include payment or sensitive medical information. Contact <a href="mailto:freshkitchenbakes@gmail.com">the bakery</a> about your data. <a href="privacy.html">Privacy notice</a>.</p><div id="inquiryChallenge"></div><p id="inquiryStatus" role="status" aria-live="polite" hidden></p><button class="btn" id="sendInquiry" type="submit">Send inquiry</button></form>
 <div id="inquirySuccess" hidden tabindex="-1"><div class="inquiry-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4 10-10"/></svg></div><h3>Thank you!</h3><p>Your inquiry has been saved. We’ll be in touch to discuss the details.</p><p id="inquiryReference"></p><button class="btn" type="button" id="doneInquiry">Done</button></div><p id="inquiryFallback" class="original-form" hidden>Need help sending your inquiry? <a href="mailto:freshkitchenbakes@gmail.com">Email the bakery</a>.</p></div></div></div></dialog>
 <script src="baker-counter.js?v=kitchen-1"></script>
-<script src="app.js?v=kitchen-1"></script><script src="kitchen3d.js?v=1"></script><script src="kitchen-ui.js?v=1"></script></body></html>
+<script src="app.js?v=kitchen-2"></script><script src="kitchen3d.js?v=2"></script><script src="kitchen-ui.js?v=2"></script><script src="first-visit.js?v=1"></script></body></html>
