@@ -2,6 +2,7 @@ import * as T from 'three';
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {createBaker,SIZE} from './baker.js';
 import {decor} from './decor.js';
+import {createOutside} from './wildlife.js';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 const R=(s=>()=>(s=(s*16807)%2147483647)/2147483647)(7);
 function tex(w,h,draw,rx=1,ry=1){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=8;return t}
@@ -60,16 +61,16 @@ function garden(){return gardenTex||=[
  canvasTex(512,640,(g,W,H)=>{for(let x=8;x<W;x+=46){g.fillStyle='#fbf3e2';g.beginPath();g.roundRect(x,505,22,135,[11,11,0,0]);g.fill();g.fillStyle='rgba(120,90,60,.22)';g.fillRect(x+16,515,6,125)}g.fillStyle='#f3e7d0';g.fillRect(0,540,W,14);g.fillRect(0,590,W,14);
   for(const [x,y,r] of [[40,590,70],[215,622,55],[330,615,62],[480,585,76]]){leafy(g,x,y,r,r*.72,'#4f8040',240,9);for(let i=0;i<18;i++){const X=x+(R()-.5)*r*1.6,Y=y-R()*r*.6,c=['#e9607a','#ffd0dc','#fff6e6','#f2a93c'][Math.floor(R()*4)];g.fillStyle=c;for(let p=0;p<5;p++){g.beginPath();g.arc(X+Math.cos(p*1.256)*5,Y+Math.sin(p*1.256)*5,4,0,7);g.fill()}g.fillStyle='#8a4a10';g.beginPath();g.arc(X,Y,2.4,0,7);g.fill()}}
   for(let i=0;i<110;i++){const x=R()<.5?R()*130:W-R()*90,y=R()*(x<180?110:90)+(R()<.5?0:20);g.fillStyle=shade('#4d7c36',(R()-.5)*.22);g.beginPath();g.ellipse(x,y,15,7,R()*3,0,7);g.fill()}})]}
-function gardenView(x,y,z,w,h){const [far,mid,near]=garden();return new T.ShaderMaterial({uniforms:{far:{value:far},mid:{value:mid},near:{value:near},time:gardenTime,centre:{value:new T.Vector2(x,y)},size:{value:new T.Vector2(w,h)}},
+function gardenView(x,y,z,w,h){const [far,mid,near]=garden();return new T.ShaderMaterial({uniforms:{life:{value:null},alive:{value:0},far:{value:far},mid:{value:mid},near:{value:near},time:gardenTime,centre:{value:new T.Vector2(x,y)},size:{value:new T.Vector2(w,h)}},
  vertexShader:'varying vec3 vW;void main(){vec4 p=modelMatrix*vec4(position,1.);vW=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
- fragmentShader:`uniform sampler2D far,mid,near;uniform float time;uniform vec2 centre,size;varying vec3 vW;
+ fragmentShader:`uniform sampler2D far,mid,near,life;uniform float time,alive;uniform vec2 centre,size;varying vec3 vW;
  vec2 at(float depth,float grow,float sway){vec3 d=vW-cameraPosition;vec2 p=vW.xy+d.xy/max(-d.z,.001)*depth;vec2 u=(p-centre)/(size*grow)+.5;u.x+=sin(time*.9+u.y*7.)*sway*u.y;return clamp(u,.002,.998);}
- void main(){vec3 c=texture2D(far,at(.9,1.7,0.)).rgb;vec4 m=texture2D(mid,at(.38,1.3,.006));c=mix(c,m.rgb,m.a);vec4 n=texture2D(near,at(.12,1.08,.004));c=mix(c,n.rgb,n.a);gl_FragColor=vec4(c,1.);
+ void main(){vec3 c=texture2D(far,at(.9,1.7,0.)).rgb;vec4 m=texture2D(mid,at(.38,1.3,.006));c=mix(c,m.rgb,m.a);vec4 n=texture2D(near,at(.12,1.08,.004));c=mix(c,n.rgb,n.a);if(alive>.5){vec4 b=texture2D(life,at(.03,1.,0.));c=c*(1.-b.a)+b.rgb;}gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
  }`})}
-function windowArch(x,y,z,w,h,frameCol){const s=new T.Shape();const r=w/2;s.moveTo(-r,-h/2);s.lineTo(r,-h/2);s.lineTo(r,h/2-r);s.absarc(0,h/2-r,r,0,Math.PI);s.lineTo(-r,-h/2);add(new T.ShapeGeometry(s,40),gardenView(x,y,z,w,h),x,y,z,{cast:false});const f=M(frameCol,{roughness:.45});for(const dx of [-r,0,r])box(.032,h-r,.08,f,x+dx,y-r/2,z+.035);for(const dy of [-h/2,0,h/2-r])box(w+.06,.034,.09,f,x,y+dy,z+.035);add(new T.TorusGeometry(r,.032,12,48,Math.PI),f,x,y+h/2-r,z+.035);add(new RoundedBoxGeometry(w+.2,.055,.18,3,.016),f,x,y-h/2-.03,z+.08)}
+function windowArch(x,y,z,w,h,frameCol){const s=new T.Shape();const r=w/2;s.moveTo(-r,-h/2);s.lineTo(r,-h/2);s.lineTo(r,h/2-r);s.absarc(0,h/2-r,r,0,Math.PI);s.lineTo(-r,-h/2);const pane=add(new T.ShapeGeometry(s,40),gardenView(x,y,z,w,h),x,y,z,{cast:false});const f=M(frameCol,{roughness:.45});for(const dx of [-r,0,r])box(.032,h-r,.08,f,x+dx,y-r/2,z+.035);for(const dy of [-h/2,0,h/2-r])box(w+.06,.034,.09,f,x,y+dy,z+.035);add(new T.TorusGeometry(r,.032,12,48,Math.PI),f,x,y+h/2-r,z+.035);add(new RoundedBoxGeometry(w+.2,.055,.18,3,.016),f,x,y-h/2-.03,z+.08);return pane}
 const shelf=(x,y,z,w,m)=>{box(w,.04,.26,m,x,y-.02,z);for(const s of [-w/2+.1,w/2-.1])box(.035,.12,.2,m,x+s,y-.1,z-.03)};
-let flames=[],motes,herBoard;const HERS=5.9,HOME={x:HERS,z:-.22};
+let flames=[],motes,herBoard,herPane;const HERS=5.9,HOME={x:HERS,z:-.22};
 const TOP=.8,BACK=0;
 function table(){const walnut=M('#ffffff',{...pbr(512,woodPaint('#7d4a28',5,false),1,1,2),roughness:.75}),dark=M('#5a321b',{roughness:.6}),top=M('#ffffff',{...pbr(512,marble,2.4,.6,.5),roughness:.55,metalness:.02}),brass=M('#d9b066',{roughness:.22,metalness:.9}),z=BACK+.35;
  add(new RoundedBoxGeometry(3.5,.065,.76,4,.022),top,HERS,TOP-.033,z);
@@ -177,7 +178,7 @@ function finish(){
  for(const [x,y,w] of [[-1.75,1.4,1.2],[-.1,1.35,.85],[2.52,1.5,.7],[3.4,1.4,1.15],[HERS+.6,1.28,.68]])wash(soft('rgba(60,28,10,.3)','rgba(60,28,10,0)'),x,y-.11,-.884,w*1.2,.24);
  for(const [x0,x1] of [[-6,HERS-1.15],[HERS+1.15,9]])wash(fade('rgba(60,28,10,0)','rgba(60,28,10,.3)'),(x0+x1)/2,.92,-.882,x1-x0,.09);
  // her corner: a window with the morning in it, and its light across the wall
- windowArch(HERS-.57,1.36,-.87,.46,.56,'#fffaf0');
+ herPane=windowArch(HERS-.57,1.36,-.87,.46,.56,'#fffaf0');
  for(const [cx,top,drop,half,wide] of [[HERS-.57,1.655,.57,.23,.17],[-3.2,1.99,.99,.45,.29]]){D.rod(cx,top,-.765,half);for(const side of [-1,1])D.curtain(cx,top,-.765,half,drop,side,wide)}
  {const ray=wash(soft('rgba(255,226,160,.30)','rgba(255,226,160,0)'),HERS-.2,1.25,-.6,.5,1.7,1,T.AdditiveBlending);ray.rotation.z=.62}
  D.vase(HERS+.54,TOP,.06,1.05);D.bottle(HERS-.38,TOP,.3);trail(HERS+.85,1.28,-.76);
@@ -210,10 +211,12 @@ window.startKitchen=async canvas=>{
  S.home=heroAt(0);const cam=new T.PerspectiveCamera(24,1,.1,30),cur=[...S.home],goal=[...S.home];let flight=null,still=false,size='',last=0;
  const small=matchMedia('(max-width:760px),(max-aspect-ratio:1/1)');
  const row=()=>small.matches?.37:.67,calm=matchMedia('(prefers-reduced-motion: reduce)'),baker=createBaker(scene,calm),fovFor=a=>Math.min(46,2*Math.atan(Math.tan(15*Math.PI/180)*Math.max(1,Math.pow(1.3/a,.6)))*180/Math.PI);
+ // birds and butterflies in the garden outside her window
+ const outside=createOutside(r,.46,.56);herPane.material.uniforms.life.value=outside.texture;
  let cooking=false,head=null,hook=null;const spot=new T.Vector3();
  const peekCam=new T.PerspectiveCamera(20,1,.1,20);peekCam.layers.set(1);
  const api={
-  baker,cook(v){cooking=v;size=''},peek(){},
+  baker,outside,cook(v){cooking=v;size=''},peek(){},
   // `state` is {el, on}: the canvas of her chat head, and how far she has turned into it
   portrait(state){head=state},
   // `fn` is called after each drawn frame, so a phone's round picture of her can be copied from it
@@ -225,9 +228,9 @@ window.startKitchen=async canvas=>{
   light(t){if(LIGHT)daylight(t)},
   fly(name,ms){const to=[...S[name]];if(name==='counter'){// where the camera stands when you have come to see her
     const phone=small.matches,aspect=canvas.clientWidth/canvas.clientHeight,cy=1.2,cz=phone?3.25:3.4,half=phone?Math.tan(fovFor(aspect)*Math.PI/360):Math.tan(12*Math.PI/180),mid=Math.atan((TOP-cy)/(cz-BACK))-Math.atan((1-2*row())*half);
-    herBoard.position.y=phone?1.62:1.66;herBoard.position.x=phone?HERS+.4:HERS+.44;
+    herBoard.position.y=phone?1.62:1.66;herBoard.position.x=phone?HERS+.43:HERS+.44;
     // she stands to the left of the notebook
-    const aside=(phone?.5-.34:.5-.25)*2*(cz-HOME.z)*half*aspect;to[0]=to[3]=HERS+aside;to[1]=cy;to[2]=cz;to[4]=cy+(cz+.8)*Math.tan(mid)}
+    const aside=(phone?.5-.47:.5-.25)*2*(cz-HOME.z)*half*aspect;to[0]=to[3]=HERS+aside;to[1]=cy;to[2]=cz;to[4]=cy+(cz+.8)*Math.tan(mid)}
     flight={from:[...cur],to,start:performance.now(),ms,name};still=false},
   back(ms){flight={from:[...cur],to:null,start:performance.now(),ms};still=false},
   rest(v){still=v}
@@ -239,6 +242,8 @@ window.startKitchen=async canvas=>{
   const atCounter=flight?.name==='counter',fov=atCounter&&!small.matches?24:Math.min(46,2*Math.atan(Math.tan(15*Math.PI/180)*Math.max(1,Math.pow(1.3/cam.aspect,.6)))*180/Math.PI);
   cam.fov+=(fov-cam.fov)*Math.min(1,dt*3);cam.position.set(cur[0],cur[1],cur[2]);cam.lookAt(cur[3],cur[4],-.8);cam.updateProjectionMatrix();
   const s=now/1000;flames.forEach((f,i)=>f.scale.x=1+.18*Math.sin(s*9+i*2));motes.position.y=Math.sin(s*.25)*.08;motes.position.x=Math.sin(s*.11)*.15;if(!calm.matches){breathe(s);D.breeze(dt,cur[0])}
+  // the garden only moves, and is only drawn, while her window is in view
+  const near=!calm.matches&&cur[0]>3.4;herPane.material.uniforms.alive.value=near?1:0;if(near){outside.step(dt);outside.draw()}
   baker.step(now,dt,HOME);
   // on a phone she can leave the scene as a round "chat head": drawn on her own, without the counter, down to her hips
   let away=false;
